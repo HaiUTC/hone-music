@@ -1,0 +1,10 @@
+import { supabaseServer } from "@/infra/supabase/server";
+import type { Artist } from "@/domain/types";
+
+/** Nghệ sĩ mới nhất trước; `exceptId` để loại nghệ sĩ đang xem. */
+export async function listArtists(exceptId?: string): Promise<Artist[]> {
+  let q = (await supabaseServer()).from("artists").select("id,name,bio,image_key").order("created_at", { ascending: false }).limit(20);
+  if (exceptId) q = q.neq("id", exceptId);
+  const { data } = await q;
+  return data ?? [];
+}

@@ -1,0 +1,34 @@
+import Link from "next/link";
+import { connection } from "next/server";
+import { Heart } from "@phosphor-icons/react/dist/ssr";
+import CardRow from "@/components/card-row";
+import Cover from "@/components/cover";
+import { mediaUrl } from "@/infra/media";
+import { listArtists } from "@/use-cases/list-artists";
+import { listFeaturedPlaylists } from "@/use-cases/list-featured-playlists";
+import { listMyPlaylists } from "@/use-cases/list-my-playlists";
+
+const quick = "flex items-center gap-3 overflow-hidden rounded bg-white/10 pr-3 font-bold hover:bg-white/20";
+
+export default async function HomeSections() {
+  await connection();
+  const [mine, featured, artists] = await Promise.all([listMyPlaylists(), listFeaturedPlaylists(), listArtists()]);
+  return (
+    <>
+      <div className="grid grid-cols-2 gap-2 xl:grid-cols-4">
+        <Link href="/liked" className={quick}>
+          <span className="flex size-12 items-center justify-center bg-gradient-to-br from-[#450af5] to-[#8e8ee5]"><Heart weight="fill" size={20} /></span>
+          Liked Songs
+        </Link>
+        {mine.items.slice(0, 7).map((p) => (
+          <Link key={p.id} href={`/playlist/${p.id}`} className={quick}>
+            <Cover src={p.cover} className="size-12 !rounded-none" />
+            <span className="truncate">{p.name}</span>
+          </Link>
+        ))}
+      </div>
+      <CardRow title="Featured playlists" items={featured.map((p) => ({ id: p.id, title: p.name, subtitle: "Playlist", href: `/playlist/${p.id}` }))} />
+      <CardRow title="Artists" items={artists.map((a) => ({ id: a.id, title: a.name, subtitle: "Artist", href: `/artist/${a.id}`, image: mediaUrl(a.image_key), round: true }))} />
+    </>
+  );
+}

@@ -1,0 +1,34 @@
+@import "tailwindcss";
+
+@theme inline {
+  --color-panel: #121212;
+  --color-elevated: #1f1f1f;
+  --color-hover: #2a2a2a;
+  --color-muted: #b3b3b3;
+  --color-brand: #1ed760;
+  --font-sans: var(--font-figtree);
+}
+
+body {
+  background: #000;
+  color: #fff;
+  font-family: var(--font-figtree), system-ui, sans-serif;
+}
+
+/* thanh cuộn mảnh như Spotify */
+* { scrollbar-width: thin; scrollbar-color: #5a5a5a transparent; }
+
+/* panel trượt vào từ bên phải */
+@keyframes slide-in { from { transform: translateX(100%); opacity: 0; } to { transform: none; opacity: 1; } }
+
+/* slider kiểu Spotify: mảnh, trắng; hover → xanh + hiện nút tròn */
+.slider { appearance: none; background: transparent; height: 12px; cursor: pointer; }
+.slider::-webkit-slider-runnable-track { height: 4px; border-radius: 2px; background: linear-gradient(to right, #fff var(--pct), #4d4d4d var(--pct)); }
+.slider:hover::-webkit-slider-runnable-track { background: linear-gradient(to right, #1ed760 var(--pct), #4d4d4d var(--pct)); }
+.slider::-webkit-slider-thumb { appearance: none; width: 12px; height: 12px; margin-top: -4px; border-radius: 50%; background: #fff; opacity: 0; }
+.slider:hover::-webkit-slider-thumb { opacity: 1; }
+.slider::-moz-range-track { height: 4px; border-radius: 2px; background: #4d4d4d; }
+.slider::-moz-range-progress { height: 4px; border-radius: 2px; background: #fff; }
+.slider:hover::-moz-range-progress { background: #1ed760; }
+.slider::-moz-range-thumb { width: 12px; height: 12px; border: 0; border-radius: 50%; background: #fff; opacity: 0; }
+.slider:hover::-moz-range-thumb { opacity: 1; }

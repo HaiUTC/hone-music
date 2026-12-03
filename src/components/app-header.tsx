@@ -1,0 +1,23 @@
+import Link from "next/link";
+import { Suspense } from "react";
+import { House } from "@phosphor-icons/react/dist/ssr";
+import Logo from "@/components/logo";
+import SearchBox from "@/components/search-box";
+import UserMenu from "@/components/user-menu";
+
+export default function AppHeader() {
+  return (
+    <header className="grid h-14 grid-cols-[1fr_auto_1fr] items-center px-4">
+      <Logo />
+      <div className="flex items-center gap-2">
+        <Link href="/" aria-label="Home" className="flex size-12 items-center justify-center rounded-full bg-elevated hover:scale-105">
+          <House weight="fill" size={24} />
+        </Link>
+        <Suspense fallback={<div className="h-12 w-[474px] rounded-full bg-elevated" />}><SearchBox /></Suspense>
+      </div>
+      <div className="flex justify-end">
+        <Suspense fallback={<div className="size-12 rounded-full bg-elevated" />}><UserMenu /></Suspense>
+      </div>
+    </header>
+  );
+}

@@ -1,0 +1,20 @@
+import { connection } from "next/server";
+import { Suspense } from "react";
+import LikedHeader from "@/components/liked-header";
+import TrackList from "@/components/track-list";
+import { listLikedTracks } from "@/use-cases/list-liked-tracks";
+
+async function Content() {
+  await connection();
+  const { me, tracks } = await listLikedTracks();
+  return (
+    <>
+      <LikedHeader owner={me} songs={tracks.length} />
+      <TrackList tracks={tracks} all dateAdded empty="Songs you like will appear here. Tap the heart on any song to save it." />
+    </>
+  );
+}
+
+export default function LikedPage() {
+  return <Suspense><Content /></Suspense>;
+}

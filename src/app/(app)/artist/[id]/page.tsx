@@ -1,0 +1,25 @@
+import { notFound } from "next/navigation";
+import { Suspense } from "react";
+import { connection } from "next/server";
+import ProfileView from "@/components/profile-view";
+import { mediaUrl } from "@/infra/media";
+import { getArtistPage } from "@/use-cases/get-artist-page";
+
+async function Content({ params }: { params: PageProps<"/artist/[id]">["params"] }) {
+  await connection();
+  const page = await getArtistPage((await params).id);
+  if (!page) notFound();
+  const { discovered, others, ...rest } = page;
+  return (
+    <ProfileView
+      {...rest}
+      heading="Popular"
+      discovered={discovered.map((p) => ({ id: p.id, title: p.name, subtitle: "Playlist", href: `/playlist/${p.id}` }))}
+      others={others.map((a) => ({ id: a.id, title: a.name, subtitle: "Artist", href: `/artist/${a.id}`, image: mediaUrl(a.image_key), round: true }))}
+    />
+  );
+}
+
+export default function ArtistPage(props: PageProps<"/artist/[id]">) {
+  return <Suspense><Content params={props.params} /></Suspense>;
+}

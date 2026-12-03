@@ -1,0 +1,87 @@
+"use client";
+
+import { useState, type ReactNode } from "react";
+import { Clock, Play } from "@phosphor-icons/react/dist/ssr";
+import Cover from "@/components/cover";
+import LikeButton from "@/components/like-button";
+import PlayButton from "@/components/play-button";
+import TrackRowMenu from "@/components/track-row-menu";
+import type { ListTrack } from "@/domain/types";
+import { useLikes } from "@/stores/likes-store";
+import { usePlayer } from "@/stores/player-store";
+
+const fmt = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
+const fmtDate = (iso: string) => new Date(iso).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
+/** Cột dùng chung cho tiêu đề + dòng bài: # · Title · (Date added) · tim · thời lượng · menu. */
+const cols = (dateAdded?: boolean) =>
+  `grid items-center gap-4 ${dateAdded ? "grid-cols-[2rem_minmax(0,1fr)_minmax(0,10rem)_1.5rem_3rem_1.75rem]" : "grid-cols-[2rem_minmax(0,1fr)_1.5rem_3rem_1.75rem]"}`;
+const FIRST = 5;
+const MAX = 10;
+
+/** heading bỏ trống = không có tiêu đề; all = hiện hết (không "See more"); removeFrom = id playlist → mỗi dòng có "…" gỡ bài; dateAdded = hiện hàng tiêu đề (# · Title · Date added · ⏱) + cột ngày. */
+export default function TrackList({ tracks, heading, max = MAX, all, actions, toolbar, removeFrom, dateAdded, empty = "No songs yet." }: { tracks: ListTrack[]; heading?: string; max?: number; all?: boolean; actions?: ReactNode; toolbar?: ReactNode; removeFrom?: string; dateAdded?: boolean; empty?: string }) {
+  const { queue, index, playing, play } = usePlayer();
+  const liked = useLikes((s) => s.ids);
+  const [expanded, setExpanded] = useState(false);
+  const playable = tracks.filter((t) => t.src);
+  const currentId = queue[index]?.id;
+  const shown = all ? tracks : tracks.slice(0, expanded ? max : FIRST);
+
+  return (
+    <div className="px-6 pb-2">
+      <div className="my-4 flex items-center gap-6">
+        <PlayButton tracks={tracks} />
+        {actions}
+      </div>
+      {toolbar}
+
+      {heading && <h2 className="mb-2 text-2xl font-bold">{heading}</h2>}
+      {!tracks.length && !removeFrom && <p className="text-muted">{empty}</p>}
+      {dateAdded && tracks.length > 0 && (
+        <div className={`${cols(dateAdded)} mb-2 h-9 border-b border-white/10 px-4 text-sm text-muted`}>
+          <span className="text-center">#</span>
+          <span>Title</span>
+          <span>Date added</span>
+          <span />
+          <Clock size={18} className="justify-self-end" aria-label="Duration" />
+          <span />
+        </div>
+      )}
+      <ol>
+        {shown.map((t, i) => {
+          const current = t.id === currentId;
+          return (
+            <li key={t.id} className={`group/row ${cols(dateAdded)} h-14 rounded px-4 hover:bg-white/10`}>
+              <button
+                disabled={!t.src}
+                onClick={() => play(playable, playable.findIndex((x) => x.id === t.id))}
+                className="group col-span-2 grid h-full grid-cols-subgrid items-center text-left disabled:opacity-40"
+              >
+                <span className="text-center text-muted">
+                  <span className="group-hover:hidden">{current && playing ? <Play weight="fill" size={14} className="mx-auto text-brand" /> : i + 1}</span>
+                  <Play weight="fill" size={14} className="mx-auto hidden text-white group-hover:block" />
+                </span>
+                <span className="flex min-w-0 items-center gap-3">
+                  <Cover src={t.cover} className="size-10 shrink-0" />
+                  <span className="min-w-0">
+                    <p className={`truncate ${current ? "text-brand" : ""}`}>{t.title}</p>
+                    <p className="truncate text-sm text-muted">{t.artist}</p>
+                  </span>
+                </span>
+              </button>
+              {dateAdded && <span suppressHydrationWarning className="truncate text-sm text-muted">{t.addedAt ? fmtDate(t.addedAt) : ""}</span>}
+              <LikeButton trackId={t.id} title={t.title} className={liked.has(t.id) ? "" : "opacity-0 focus-visible:opacity-100 group-hover/row:opacity-100"} />
+              <span className="text-right text-sm text-muted tabular-nums">{fmt(t.duration)}</span>
+              {removeFrom ? <TrackRowMenu playlistId={removeFrom} trackId={t.id} title={t.title} /> : <span />}
+            </li>
+          );
+        })}
+      </ol>
+      {!all && tracks.length > FIRST && (
+        <button onClick={() => setExpanded(!expanded)} className="mt-2 px-4 py-2 text-sm font-bold text-muted hover:text-white">
+          {expanded ? "Show less" : "See more"}
+        </button>
+      )}
+    </div>
+  );
+}

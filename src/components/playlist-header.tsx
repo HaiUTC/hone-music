@@ -1,0 +1,36 @@
+import Avatar from "@/components/avatar";
+import Cover from "@/components/cover";
+import InviteButton from "@/components/invite-button";
+import { Plus } from "@phosphor-icons/react/dist/ssr";
+
+type Props = {
+  name: string;
+  description: string | null;
+  isPublic: boolean;
+  cover: string | null;
+  members: { id: string; name: string; avatar: string | null }[];
+  songs: number;
+  inviteCode: string | null;
+};
+
+export default function PlaylistHeader({ name, description, isPublic, cover, members, songs, inviteCode }: Props) {
+  const [first, ...rest] = members;
+  return (
+    <div className="flex items-end gap-6 bg-gradient-to-b from-[#4a4a4a] to-transparent p-6 pt-16">
+      <Cover src={cover} className="size-[232px] shrink-0 shadow-2xl shadow-black/50" />
+      <div className="min-w-0">
+        <p className="text-sm font-bold">{isPublic ? "Public Playlist" : "Private Playlist"}</p>
+        <h1 className="my-2 line-clamp-2 text-[clamp(3rem,7vw,6rem)] leading-none font-black">{name}</h1>
+        {description && <p className="mb-2 line-clamp-2 text-sm text-muted">{description}</p>}
+        <div className="flex items-center gap-2 text-sm">
+          {inviteCode && <InviteButton code={inviteCode} className="flex size-8 items-center justify-center rounded-full bg-black/30 text-muted hover:text-white"><Plus size={16} weight="bold" /></InviteButton>}
+          <span className="flex -space-x-2">
+            {members.slice(0, 3).map((m) => <span key={m.id} className="rounded-full ring-2 ring-[#4a4a4a]"><Avatar src={m.avatar} name={m.name} size={24} /></span>)}
+          </span>
+          <span className="font-bold">{first?.name}{rest.length > 0 && ` and ${rest.length} more`}</span>
+          <span className="text-muted">• {songs} {songs === 1 ? "song" : "songs"}</span>
+        </div>
+      </div>
+    </div>
+  );
+}

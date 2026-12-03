@@ -1,0 +1,26 @@
+import { notFound } from "next/navigation";
+import { Suspense } from "react";
+import { connection } from "next/server";
+import EmptyPlaylist from "@/components/empty-playlist";
+import PlaylistToolbar from "@/components/playlist-toolbar";
+import PlaylistActions from "@/components/playlist-actions";
+import PlaylistHeader from "@/components/playlist-header";
+import TrackList from "@/components/track-list";
+import { getPlaylistPage } from "@/use-cases/get-playlist-page";
+
+async function Content({ params }: { params: PageProps<"/playlist/[id]">["params"] }) {
+  await connection();
+  const p = await getPlaylistPage((await params).id);
+  if (!p) notFound();
+  return (
+    <>
+      <PlaylistHeader {...p} songs={p.tracks.length} />
+      <TrackList tracks={p.tracks} all dateAdded toolbar={p.isMember ? <PlaylistToolbar id={p.id} name={p.name} description={p.description} isPublic={p.isPublic} cover={p.cover} /> : undefined} removeFrom={p.isMember ? p.id : undefined} actions={<PlaylistActions id={p.id} name={p.name} description={p.description} isPublic={p.isPublic} cover={p.cover} isMember={p.isMember} memberCount={p.memberCount} inviteCode={p.inviteCode} />} />
+      {p.isMember && !p.tracks.length && <EmptyPlaylist id={p.id} />}
+    </>
+  );
+}
+
+export default function PlaylistPage(props: PageProps<"/playlist/[id]">) {
+  return <Suspense><Content params={props.params} /></Suspense>;
+}
