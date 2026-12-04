@@ -1,15 +1,17 @@
 import { ImageResponse } from "next/og";
 
-/** Logo Hone (vòng tròn xanh + nốt nhạc đôi) — cùng hình với logo-mark.tsx / icon.svg. */
+/** Logo Hone (vòng đen ngoài, nền trắng, nốt nhạc đôi đen) — cùng hình với logo-mark.tsx / icon.svg. */
 const Logo = ({ size }: { size: number }) => (
-  <div style={{ width: size, height: size, borderRadius: size, background: "#1db954", display: "flex", alignItems: "center", justifyContent: "center" }}>
-    <svg width={size * 0.56} height={size * 0.56} viewBox="0 0 100 100" fill="#000">
-      <path d="M37 22.5 83 10v16L37 38.5Z" />
-      <rect x="37" y="22" width="9" height="55" />
-      <rect x="74" y="12" width="9" height="53" />
-      <ellipse cx="29" cy="77" rx="16" ry="12" transform="rotate(-22 29 77)" />
-      <ellipse cx="66" cy="65" rx="16" ry="12" transform="rotate(-22 66 65)" />
-    </svg>
+  <div style={{ width: size, height: size, borderRadius: size, background: "#000", display: "flex", alignItems: "center", justifyContent: "center" }}>
+    <div style={{ width: size * 0.88, height: size * 0.88, borderRadius: size, background: "#fff", display: "flex", alignItems: "center", justifyContent: "center" }}>
+      <svg width={size * 0.55} height={size * 0.55} viewBox="0 0 100 100" fill="#000">
+        <path d="M37 22.5 83 10v16L37 38.5Z" />
+        <rect x="37" y="22" width="9" height="55" />
+        <rect x="74" y="12" width="9" height="53" />
+        <ellipse cx="29" cy="77" rx="16" ry="12" transform="rotate(-22 29 77)" />
+        <ellipse cx="66" cy="65" rx="16" ry="12" transform="rotate(-22 66 65)" />
+      </svg>
+    </div>
   </div>
 );
 

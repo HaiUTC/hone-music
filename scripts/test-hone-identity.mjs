@@ -50,7 +50,7 @@ try {
   // ── trang
   let h = await page(`/playlist/${adminPl}`, viewer.cookie);
   check("trang playlist của admin: header hiện tên 'Hone', KHÔNG lộ tên thật / avatar thật", h.includes('<span class="font-bold">Hone') && !h.includes(REAL) && !h.includes(`admin-avatar-${tag}`), h.includes(REAL) ? "lộ tên thật" : "");
-  check("trang playlist của admin: avatar là logo Hone (nốt nhạc, size-full) thay chữ cái", before(h, "Hone").includes("size-full") && before(h, "Hone").includes("bg-brand") && before(h, "Hone").includes("<svg"));
+  check("trang playlist của admin: avatar là logo Hone (nốt nhạc, size-full) thay chữ cái", before(h, "Hone").includes("size-full") && before(h, "Hone").includes("bg-black") && before(h, "Hone").includes("bg-white") && before(h, "Hone").includes("<svg"));
   h = await page(`/playlist/${userPl}`, viewer.cookie);
   check("trang playlist của user thường: tên thật + avatar chữ cái, không có logo", h.includes(`<span class="font-bold">${USERNAME}`) && !h.includes('<span class="font-bold">Hone') && !before(h, USERNAME).includes("size-full") && before(h, USERNAME).includes(`>${USERNAME[0].toUpperCase()}<`));
   h = await page(`/user/${admin.id}`, viewer.cookie);
