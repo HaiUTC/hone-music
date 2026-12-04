@@ -24,7 +24,8 @@ Lý do: Next 16 cacheComponents / PPR chạy native; Cloudflare cần OpenNext (
 - [ ] **Alex:** Cloudflare DNS: `A music 76.76.21.21`, **Proxy = DNS only (đám mây xám)**; chờ Vercel báo Valid.
 - [ ] **Alex:** Supabase → Authentication → URL Configuration: Site URL `https://music.honetrade.com`; Redirect URLs thêm `https://music.honetrade.com/**`.
 - [ ] **Alex:** R2 CORS thêm origin `https://music.honetrade.com` (AllowedMethods PUT/GET/HEAD, AllowedHeaders `content-type, cache-control`).
-- [ ] Region hàm: mặc định iad1 (Mỹ). Cần biết region Supabase để đặt `regions` trong `vercel.json` (home đang ~1,1 s TTFB từ VN).
+- [x] Region hàm: Supabase ở Tokyo → `vercel.json` `regions: ["hnd1"]` (trước: Home ~1,2 s TTFB từ VN, hàm ở iad1).
+- [x] `music.honetrade.com` hoạt động (qua Cloudflare proxy cam → Vercel); `guard`, `pages`, `hone-identity` ALL PASS trên domain thật. Vercel khuyên DNS only (xám); proxy vẫn chạy được miễn SSL mode Full.
 - Google OAuth không cần đổi (redirect URI là của Supabase).
 
 ## H4. Đánh bóng UI (cần Alex chỉ ra chỗ chưa giống Spotify; mình chưa xem được giao diện thật)
