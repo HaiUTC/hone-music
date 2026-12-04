@@ -56,7 +56,7 @@ async function Results({ searchParams }: { searchParams: PageProps<"/search">["s
   );
 }
 
-export const metadata = { title: "Search" };
+export const metadata = { title: "Search", robots: { index: false } };
 
 export default function SearchPage(props: PageProps<"/search">) {
   return <Suspense fallback={<ListSkeleton />}><Results searchParams={props.searchParams} /></Suspense>;

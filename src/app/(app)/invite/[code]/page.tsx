@@ -38,6 +38,8 @@ async function Content({ params }: { params: PageProps<"/invite/[code]">["params
   );
 }
 
+export const metadata = { title: "Playlist invite", robots: { index: false } };
+
 export default function InvitePage(props: PageProps<"/invite/[code]">) {
   return <Suspense fallback={<InviteSkeleton />}><Content params={props.params} /></Suspense>;
 }

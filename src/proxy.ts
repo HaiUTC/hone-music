@@ -49,4 +49,5 @@ export async function proxy(req: NextRequest) {
   return res;
 }
 
-export const config = { matcher: ["/((?!_next/static|_next/image|favicon.ico).*)"] };
+// file metadata (robots, sitemap, manifest, icon, ảnh chia sẻ) phải công khai cho trình duyệt / bot, không qua guard
+export const config = { matcher: ["/((?!_next/static|_next/image|robots\\.txt|sitemap\\.xml|manifest\\.webmanifest|icon\\.svg|apple-icon|opengraph-image|twitter-image).*)"] };

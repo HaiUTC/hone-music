@@ -80,7 +80,7 @@ Tiến độ (2026-12-04): A–E xong (trừ deploy Cloudflare); F xong (F1–F4
 - [~] H1 Tốc độ phát nhạc: `preload="auto"` xong; Custom Domain R2 chờ Alex; prefetch bài kế chưa làm (lý do ở plan)
 - [x] H2 Test các luồng chính: `pnpm test` (28 file, 443 check, ALL PASS); còn thử tay của Alex
 - [~] H3 Deploy Vercel: bản production chạy ở hone-music.vercel.app; còn DNS `music` (A 76.76.21.21), Supabase Site URL + Redirect URLs, origin trong CORS R2, chọn region hàm gần Supabase
-- [~] H4 Đánh bóng UI: xong lyric panel, Queue, Recently played, skeleton khi tải, 404 / trang lỗi, tiêu đề tab; còn chip Profiles (sau khi có Suno), metadata động (tên playlist / nghệ sĩ trên tab), favicon
+- [~] H4 Đánh bóng UI: xong lyric panel, Queue, Recently played, skeleton khi tải, 404 / trang lỗi, tiêu đề tab; metadata chuẩn production xong (2026-12-04: title / OG / Twitter / robots / sitemap / manifest / icon + title động artist, playlist, user); còn chip Profiles (sau khi có Suno)
 - [ ] H5 Dọn nợ kỹ thuật
 
 ## I. Profile, Follow nghệ sĩ, Lưu playlist (Alex yêu cầu 2026-12-04, ~11h) — **đã làm xong cả 4 phần, chờ Alex test bằng mắt**; `pnpm test` 41 file / 719 check ALL PASS

@@ -16,7 +16,7 @@ async function Content() {
   );
 }
 
-export const metadata = { title: "Liked Songs" };
+export const metadata = { title: "Liked Songs", robots: { index: false } };
 
 export default function LikedPage() {
   return <Suspense fallback={<PageSkeleton />}><Content /></Suspense>;

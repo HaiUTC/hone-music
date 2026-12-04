@@ -5,6 +5,7 @@ import { connection } from "next/server";
 import ProfileView from "@/components/profile-view";
 import { mediaUrl } from "@/infra/media";
 import { getArtistPage } from "@/use-cases/get-artist-page";
+import { artistMeta, toMetadata } from "@/use-cases/get-page-meta";
 
 async function Content({ params }: { params: PageProps<"/artist/[id]">["params"] }) {
   await connection();
@@ -20,6 +21,11 @@ async function Content({ params }: { params: PageProps<"/artist/[id]">["params"]
       others={others.map((a) => ({ id: a.id, title: a.name, subtitle: "Artist", href: `/artist/${a.id}`, image: mediaUrl(a.image_key), round: true }))}
     />
   );
+}
+
+export async function generateMetadata({ params }: PageProps<"/artist/[id]">) {
+  const { id } = await params;
+  return toMetadata(await artistMeta(id), `/artist/${id}`, "profile");
 }
 
 export default function ArtistPage(props: PageProps<"/artist/[id]">) {

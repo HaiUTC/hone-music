@@ -9,6 +9,7 @@ import PlaylistHeader from "@/components/playlist-header";
 import SavePlaylistButton from "@/components/save-playlist-button";
 import TrackList from "@/components/track-list";
 import { getPlaylistPage } from "@/use-cases/get-playlist-page";
+import { playlistMeta, toMetadata } from "@/use-cases/get-page-meta";
 
 async function Content({ params }: { params: PageProps<"/playlist/[id]">["params"] }) {
   await connection();
@@ -21,6 +22,11 @@ async function Content({ params }: { params: PageProps<"/playlist/[id]">["params
       {p.isMember && !p.tracks.length && <EmptyPlaylist id={p.id} />}
     </>
   );
+}
+
+export async function generateMetadata({ params }: PageProps<"/playlist/[id]">) {
+  const { id } = await params;
+  return toMetadata(await playlistMeta(id), `/playlist/${id}`, "music.playlist");
 }
 
 export default function PlaylistPage(props: PageProps<"/playlist/[id]">) {
