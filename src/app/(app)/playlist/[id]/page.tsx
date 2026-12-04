@@ -6,6 +6,7 @@ import EmptyPlaylist from "@/components/empty-playlist";
 import PlaylistToolbar from "@/components/playlist-toolbar";
 import PlaylistActions from "@/components/playlist-actions";
 import PlaylistHeader from "@/components/playlist-header";
+import SavePlaylistButton from "@/components/save-playlist-button";
 import TrackList from "@/components/track-list";
 import { getPlaylistPage } from "@/use-cases/get-playlist-page";
 
@@ -16,7 +17,7 @@ async function Content({ params }: { params: PageProps<"/playlist/[id]">["params
   return (
     <>
       <PlaylistHeader {...p} songs={p.tracks.length} />
-      <TrackList tracks={p.tracks} all dateAdded toolbar={p.isMember ? <PlaylistToolbar id={p.id} name={p.name} description={p.description} isPublic={p.isPublic} cover={p.cover} /> : undefined} removeFrom={p.isMember ? p.id : undefined} actions={<PlaylistActions id={p.id} name={p.name} description={p.description} isPublic={p.isPublic} cover={p.cover} isMember={p.isMember} memberCount={p.memberCount} inviteCode={p.inviteCode} />} />
+      <TrackList tracks={p.tracks} all dateAdded toolbar={p.isMember ? <PlaylistToolbar id={p.id} name={p.name} description={p.description} isPublic={p.isPublic} cover={p.cover} /> : undefined} removeFrom={p.isMember ? p.id : undefined} actions={<>{p.canSave && <SavePlaylistButton id={p.id} saved={p.saved} />}<PlaylistActions id={p.id} name={p.name} description={p.description} isPublic={p.isPublic} cover={p.cover} isMember={p.isMember} memberCount={p.memberCount} inviteCode={p.inviteCode} saved={p.saved} /></>} />
       {p.isMember && !p.tracks.length && <EmptyPlaylist id={p.id} />}
     </>
   );

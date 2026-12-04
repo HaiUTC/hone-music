@@ -64,7 +64,7 @@ try {
   check("user: thấy bài public", s === 200 && h.includes(`Pub ${tag}`), s);
   check("user: track mang artistHref → /user/id", h.includes(`/user/${B.id}`));
   check("user: KHÔNG thấy bài private của người khác", !h.includes(`Priv ${tag}`));
-  [s, h] = await page(`/user/${A.id}`, cookie); check("user: trang của mình mở được (0 bài)", s === 200 && h.includes("No songs yet"), s);
+  [s, h] = await page(`/user/${A.id}`, cookie); check("user: trang của mình mở được (0 playlist public, không có khối Songs, có nút … sửa profile)", s === 200 && />0(<!-- -->)? Public /.test(h) && !h.includes("No songs yet") && h.includes('aria-label="More options"'), s);
   const q = (t, type = "") => page(`/search?q=${encodeURIComponent(t)}${type ? `&type=${type}` : ""}`, cookie);
   const top = (h) => h.match(/data-top="(\w+)"/)?.[1];
   [s, h] = await q(`Artist ${tag}`);

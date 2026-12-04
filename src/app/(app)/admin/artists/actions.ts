@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { deleteObject } from "@/infra/r2";
 import { supabaseAdmin } from "@/infra/supabase/server";
 import { parseArtistInput, type ArtistInput } from "@/use-cases/artist-input";
-import { isArtistImageKey } from "@/use-cases/cover-upload";
+import { ARTIST_IMAGE_FIELDS, hasDuplicateArtistImages, isArtistImageKey, parseArtistImages, staleArtistImages } from "@/use-cases/cover-upload";
 import { isInviteCode as isUuid } from "@/use-cases/get-invite";
 import { requireAdmin } from "@/use-cases/require-admin";
 import { ownTrackKeys } from "@/use-cases/track-upload";
@@ -19,8 +19,9 @@ export async function createArtist(id: string, input: ArtistInput): Promise<Resu
   const parsed = parseArtistInput(input);
   if ("error" in parsed) return parsed;
   if (!isUuid(id)) return { error: "Invalid request" };
-  if (input.imageKey && !isArtistImageKey(id, input.imageKey)) return { error: "Invalid image" };
-  const { error } = await admin.sb.from("artists").insert({ id, ...parsed.value, image_key: input.imageKey ?? null });
+  const images = parseArtistImages(id, input);
+  if ("error" in images) return images;
+  const { error } = await admin.sb.from("artists").insert({ id, ...parsed.value, ...images.value });
   if (error) return { error: "Couldn't create the artist" };
   refresh();
   return {};
@@ -32,13 +33,15 @@ export async function updateArtist(id: string, input: ArtistInput): Promise<Resu
   const parsed = parseArtistInput(input);
   if ("error" in parsed) return parsed;
   if (!isUuid(id)) return { error: "Invalid request" };
-  if (input.imageKey && !isArtistImageKey(id, input.imageKey)) return { error: "Invalid image" };
-  const { data: before } = await admin.sb.from("artists").select("image_key").eq("id", id).maybeSingle();
-  const changes = input.imageKey === undefined ? parsed.value : { ...parsed.value, image_key: input.imageKey };
-  const { data, error } = await admin.sb.from("artists").update(changes).eq("id", id).select("id");
+  const images = parseArtistImages(id, input);
+  if ("error" in images) return images;
+  const { data: before } = await admin.sb.from("artists").select(ARTIST_IMAGE_FIELDS.map(([c]) => c).join(",")).eq("id", id).maybeSingle();
+  const old = (before ?? {}) as Record<string, string | null>;
+  if (hasDuplicateArtistImages(old, images.value)) return { error: "Invalid image" };
+  const { data, error } = await admin.sb.from("artists").update({ ...parsed.value, ...images.value }).eq("id", id).select("id");
   if (error || !data?.length) return { error: "Couldn't save the artist" };
-  const old = before?.image_key as string | null | undefined;
-  if (old && input.imageKey !== undefined && old !== input.imageKey && isArtistImageKey(id, old)) await deleteObject(old);
+  // ảnh cũ không còn dùng → xoá khỏi R2
+  await Promise.all(staleArtistImages(id, old, images.value).map(deleteObject));
   refresh();
   return {};
 }
@@ -72,11 +75,11 @@ export async function deleteArtist(id: string, opts: { withSongs?: boolean } = {
     if (error) return { error: "Couldn't delete the songs" };
     await Promise.all(tracks.flatMap((t) => ownTrackKeys(t.id, [t.audio_key, t.cover_key]).map(deleteObject)));
   }
-  const { data: before } = await admin.sb.from("artists").select("image_key").eq("id", id).maybeSingle();
+  const { data: before } = await admin.sb.from("artists").select(ARTIST_IMAGE_FIELDS.map(([c]) => c).join(",")).eq("id", id).maybeSingle();
   const { data, error } = await admin.sb.from("artists").delete().eq("id", id).select("id");
   if (error || !data?.length) return { error: "Couldn't delete the artist" };
-  const old = before?.image_key as string | null | undefined;
-  if (old && isArtistImageKey(id, old)) await deleteObject(old);
+  const row = (before ?? {}) as Record<string, string | null>;
+  await Promise.all(ARTIST_IMAGE_FIELDS.map(([c]) => row[c]).filter((k): k is string => !!k && isArtistImageKey(id, k)).map(deleteObject));
   refresh();
   return {};
 }

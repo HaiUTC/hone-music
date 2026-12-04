@@ -109,6 +109,33 @@ try {
   await call("deleteArtist", [plain], admin.cookie);
   check("deleteArtist nghệ sĩ không ảnh", !(await row(plain)));
 
+  // 3 ảnh: avatar (image_key) / cover (cover_key) / about (about_key)
+  const tri = newId();
+  const [ti, tc, ta] = [await uploadImg(admin.cookie, tri), await uploadImg(admin.cookie, tri), await uploadImg(admin.cookie, tri)]; keys.push(ti.key, tc.key, ta.key);
+  await call("createArtist", [tri, { name: `Tri ${tag}`, bio: "bio", imageKey: ti.key, coverKey: tc.key, aboutKey: ta.key }], admin.cookie);
+  a = await row(tri);
+  check("createArtist: lưu đủ 3 ảnh vào 3 cột (image / cover / about)", a?.image_key === ti.key && a?.cover_key === tc.key && a?.about_key === ta.key, JSON.stringify(a));
+  const dup = newId(), dupUp = await uploadImg(admin.cookie, dup); keys.push(dupUp.key);
+  await call("createArtist", [dup, { name: `Dup ${tag}`, bio: "", imageKey: dupUp.key, coverKey: dupUp.key }], admin.cookie);
+  check("createArtist: hai ảnh dùng chung một file bị từ chối", !(await row(dup)));
+  const alien = newId();
+  await call("createArtist", [alien, { name: `Alien ${tag}`, bio: "", aboutKey: tc.key }], admin.cookie);
+  check("createArtist: about_key của nghệ sĩ khác bị từ chối", !(await row(alien)));
+  const tc2 = await uploadImg(admin.cookie, tri); keys.push(tc2.key);
+  await call("updateArtist", [tri, { name: `Tri ${tag}`, bio: "bio", coverKey: tc2.key }], admin.cookie);
+  a = await row(tri);
+  check("updateArtist: thay cover → cover cũ bị xoá R2; avatar + about giữ nguyên, còn trên R2", a?.cover_key === tc2.key && a.image_key === ti.key && a.about_key === ta.key && !(await alive(tc.key)) && (await alive(tc2.key)) && (await alive(ti.key)) && (await alive(ta.key)));
+  await call("updateArtist", [tri, { name: `Tri ${tag}`, bio: "bio", aboutKey: tc2.key }], admin.cookie);
+  a = await row(tri); check("updateArtist: about_key trùng file cover bị từ chối → giữ nguyên", a?.about_key === ta.key && a.cover_key === tc2.key && (await alive(ta.key)));
+  await call("updateArtist", [tri, { name: `Tri ${tag}`, bio: "bio", aboutKey: null }], admin.cookie);
+  a = await row(tri); check("updateArtist aboutKey=null → gỡ about + xoá file; cover / avatar còn", a?.about_key === null && !(await alive(ta.key)) && !!a.cover_key && !!a.image_key && (await alive(tc2.key)));
+  const tmpW = await uploadImg(admin.cookie, tri); keys.push(tmpW.key);
+  const delTmp = (k, cookie = admin.cookie) => fetch(`${base}/api/upload-url`, { method: "DELETE", redirect: "manual", headers: { "content-type": "application/json", cookie }, body: JSON.stringify({ artistId: tri, key: k }) });
+  r = await delTmp(tc2.key); check("DELETE ảnh tạm: cover đang dùng → 400, file còn", r.status === 400 && (await alive(tc2.key)), r.status);
+  r = await delTmp(tmpW.key); check("DELETE ảnh tạm của nghệ sĩ (chưa lưu) → 200, xoá khỏi R2", r.status === 200 && !(await alive(tmpW.key)), r.status);
+  await call("deleteArtist", [tri], admin.cookie);
+  check("deleteArtist: xoá cả 3 ảnh khỏi R2", !(await row(tri)) && !(await alive(ti.key)) && !(await alive(tc2.key)));
+
   // xoá nghệ sĩ + toàn bộ bài (hướng 2): impact, chặn khi thiếu cờ, dọn đúng file R2, không đụng file khác
   const big = newId();
   await call("createArtist", [big, { name: `Big ${tag}`, bio: "" }], admin.cookie);

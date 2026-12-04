@@ -11,7 +11,7 @@ cp .env.example .env.local   # điền khoá Supabase + R2
 pnpm dev           # http://localhost:3000
 ```
 
-Chạy lần lượt các file trong `supabase/migrations/` (0001 → 0006) rồi (tuỳ chọn) `supabase/seed.sql` trong Supabase SQL Editor.
+Chạy lần lượt các file trong `supabase/migrations/` (0001 → 0007) rồi (tuỳ chọn) `supabase/seed.sql` trong Supabase SQL Editor.
 
 ## Kiểm tra
 

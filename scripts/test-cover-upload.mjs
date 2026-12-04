@@ -1,5 +1,5 @@
 // Chạy: node scripts/test-cover-upload.mjs (Node >= 22.18)
-import { artistImageKeyFor, coverKeyFor, COVER_MAX_BYTES, isArtistImageKey, isCoverKey, parseCoverUpload, UPLOAD_CACHE_CONTROL } from "../src/use-cases/cover-upload.ts";
+import { avatarKeyFor, isAvatarKey, artistImageKeyFor, coverKeyFor, COVER_MAX_BYTES, isArtistImageKey, isCoverKey, parseCoverUpload, UPLOAD_CACHE_CONTROL } from "../src/use-cases/cover-upload.ts";
 
 let fails = 0;
 const check = (n, ok, x = "") => (ok || fails++, console.log(`${ok ? "PASS" : "FAIL"}  ${n}${ok ? "" : "  " + x}`));
@@ -18,6 +18,9 @@ check("mỗi lần cấp key khác nhau", coverKeyFor(pid, "png") !== coverKeyFo
 const ak = artistImageKeyFor(pid, "webp");
 check("ảnh nghệ sĩ: key hợp lệ cho đúng nghệ sĩ, nằm ở artists/<id>/", ak.startsWith(`artists/${pid}/`) && isArtistImageKey(pid, ak), ak);
 check("ảnh nghệ sĩ: id khác / key ảnh bìa playlist / key lạ bị từ chối", !isArtistImageKey("22222222-2222-2222-2222-222222222222", ak) && !isArtistImageKey(pid, k) && !isCoverKey(pid, ak) && !isArtistImageKey(pid, `artists/${pid}/../x.png`) && !isArtistImageKey(pid, null));
+const uk = avatarKeyFor(pid, "webp");
+check("avatar user: key avatars/<userId>/<uuid>.<ext> hợp lệ cho đúng user", uk.startsWith(`avatars/${pid}/`) && isAvatarKey(pid, uk), uk);
+check("avatar: user khác / key playlist / key nghệ sĩ / path traversal / link ngoài bị từ chối", !isAvatarKey("22222222-2222-2222-2222-222222222222", uk) && !isAvatarKey(pid, k) && !isAvatarKey(pid, ak) && !isCoverKey(pid, uk) && !isArtistImageKey(pid, uk) && !isAvatarKey(pid, `avatars/${pid}/../x.png`) && !isAvatarKey(pid, "https://evil.com/a.png") && !isAvatarKey(pid, null));
 check("Cache-Control upload là immutable 1 năm", UPLOAD_CACHE_CONTROL === "public, max-age=31536000, immutable");
 console.log(fails ? `\n${fails} FAIL` : "\nALL PASS");
 process.exit(fails ? 1 : 0);

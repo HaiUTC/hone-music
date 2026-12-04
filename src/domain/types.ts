@@ -1,6 +1,6 @@
 export type Role = "user" | "admin";
 export type Profile = { id: string; email: string; role: Role };
-export type Artist = { id: string; name: string; bio: string | null; image_key: string | null };
+export type Artist = { id: string; name: string; bio: string | null; image_key: string | null; cover_key?: string | null; about_key?: string | null };
 export type Track = {
   id: string;
   title: string;

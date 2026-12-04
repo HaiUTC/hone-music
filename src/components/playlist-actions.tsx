@@ -2,7 +2,7 @@
 
 import { useCallback, useRef, useState } from "react";
 import { DotsThree, Globe, LinkSimple, Lock, PencilSimple, Trash, UserPlus } from "@phosphor-icons/react/dist/ssr";
-import { deletePlaylist, updatePlaylist } from "@/app/(app)/playlist/actions";
+import { deletePlaylist, unsavePlaylist, updatePlaylist } from "@/app/(app)/playlist/actions";
 import EditPlaylistModal from "@/components/edit-playlist-modal";
 import InviteButton from "@/components/invite-button";
 import { useDismiss } from "@/hooks/use-dismiss";
@@ -11,6 +11,8 @@ import { useToast } from "@/hooks/use-toast";
 type Props = {
   id: string; name: string; description: string | null; isPublic: boolean; cover: string | null;
   isMember: boolean; memberCount: number; inviteCode: string | null;
+  /** đã lưu vào Library (chỉ nghe) */
+  saved?: boolean;
 };
 
 const item = "flex w-full items-center gap-3 rounded-sm px-3 py-2.5 text-left text-sm hover:bg-white/10";
@@ -35,6 +37,11 @@ export default function PlaylistActions(p: Props) {
     const res = await updatePlaylist(p.id, { name: p.name, description: p.description ?? "", isPublic: !p.isPublic });
     setToast(res.error ?? (p.isPublic ? "Playlist is now private" : "Playlist is now public"));
   };
+  const unsave = async () => {
+    setMenu(false);
+    const res = await unsavePlaylist(p.id);
+    setToast(res.error ?? "Removed from Your Library");
+  };
   const remove = async () => {
     setBusy(true);
     const res = await deletePlaylist(p.id); // thành công → redirect về "/"
@@ -55,6 +62,7 @@ export default function PlaylistActions(p: Props) {
                 {p.isPublic ? <><Lock size={18} />Make private</> : <><Globe size={18} />Make public</>}
               </button>
             )}
+            {!p.isMember && p.saved && <button role="menuitem" className={item} onClick={unsave}><Trash size={18} />Remove from Your Library</button>}
             <button role="menuitem" className={item} onClick={share}><LinkSimple size={18} />Share</button>
           </div>
         )}

@@ -78,3 +78,27 @@ export async function joinPlaylist(code: string) {
   revalidatePath("/", "layout");
   redirect(`/playlist/${data}`);
 }
+
+/** Lưu playlist công khai của người khác vào Your Library (chỉ nghe — không thành thành viên). Đã lưu rồi thì coi như xong. RLS chặn playlist private / của mình. */
+export async function savePlaylist(id: string): Promise<Result> {
+  if (!isInviteCode(id)) return { error: "Invalid request" };
+  const sb = await supabaseServer();
+  const { data: { user } } = await sb.auth.getUser();
+  if (!user) return { error: "Log in to save playlists" };
+  const { error } = await sb.from("saved_playlists").insert({ user_id: user.id, playlist_id: id });
+  if (error && error.code !== "23505") return { error: "You can't save this playlist" };
+  revalidatePath("/", "layout");
+  return {};
+}
+
+/** Bỏ lưu playlist (không có thì coi như xong). */
+export async function unsavePlaylist(id: string): Promise<Result> {
+  if (!isInviteCode(id)) return { error: "Invalid request" };
+  const sb = await supabaseServer();
+  const { data: { user } } = await sb.auth.getUser();
+  if (!user) return { error: "Log in first" };
+  const { error } = await sb.from("saved_playlists").delete().eq("user_id", user.id).eq("playlist_id", id);
+  if (error) return { error: "Couldn't remove the playlist" };
+  revalidatePath("/", "layout");
+  return {};
+}

@@ -83,6 +83,13 @@ Tiến độ (2026-12-04): A–E xong (trừ deploy Cloudflare); F xong (F1–F4
 - [~] H4 Đánh bóng UI: xong lyric panel, Queue, Recently played, skeleton khi tải, 404 / trang lỗi, tiêu đề tab; còn chip Profiles (sau khi có Suno), metadata động (tên playlist / nghệ sĩ trên tab), favicon
 - [ ] H5 Dọn nợ kỹ thuật
 
+## I. Profile, Follow nghệ sĩ, Lưu playlist (Alex yêu cầu 2026-12-04, ~11h) — **đã làm xong cả 4 phần, chờ Alex test bằng mắt**; `pnpm test` 41 file / 719 check ALL PASS
+**Thông tin:** [plans/social-plan.md](plans/social-plan.md). Thứ tự: I0 → I3 → I2 → I1.
+- [x] I0 Migration `0007_library.sql` — Alex đã chạy —: `artists.cover_key` / `about_key`, `artist_follows`, `saved_playlists` (+ RLS), hàm đếm `playlist_save_count`, check độ dài `display_name` — Alex chạy trong SQL Editor
+- [x] I3 (code xong, lint + build sạch, `test-format-duration` 21 + `test-saved-playlists` 47 check ALL PASS sau khi Alex chạy `0007`; chờ Alex xem bằng mắt) Nút "+" lưu playlist public / của admin vào Library (chỉ nghe, không sửa); Library trộn playlist của mình + đã lưu; header playlist hiện **số saves** + **tổng thời lượng** (`1,362 saves • 31 songs, 2 hr 7 min`)
+- [x] I2 (`test-follow` 27 + `test-admin-artists` 44 + `test-artist-input` 25 + `test-cover-image` 13; chờ Alex xem bằng mắt) Nút Follow / Following cạnh Play trên trang nghệ sĩ → nghệ sĩ vào Library; nghệ sĩ có 3 ảnh (avatar, cover, about_cover) + modal admin 3 ô ảnh; hero banner + About dùng ảnh riêng (fallback avatar)
+- [x] I1 (`test-profile` 30 + `test-profile-input` 8; chờ Alex xem bằng mắt) Profile user: bỏ bánh răng, ba chấm → popover Edit profile (tên + avatar, upload R2); khối Public Playlists; avatar thật ở menu header
+
 ---
 
 ## Nợ / việc còn mở (rà soát 2026-12-03)

@@ -1,7 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { deleteObject, presignUpload, r2Configured } from "@/infra/r2";
 import { supabaseServer } from "@/infra/supabase/server";
-import { artistImageKeyFor, coverKeyFor, isArtistImageKey, isCoverKey, parseCoverUpload } from "@/use-cases/cover-upload";
+import { artistImageKeyFor, avatarKeyFor, coverKeyFor, isArtistImageKey, isAvatarKey, isCoverKey, parseCoverUpload } from "@/use-cases/cover-upload";
 import { isInviteCode as isUuid } from "@/use-cases/get-invite";
 import { requireAdmin } from "@/use-cases/require-admin";
 import { audioKeyFor, isTrackAudioKey, isTrackCoverKey, parseAudioUpload, trackCoverKeyFor } from "@/use-cases/track-upload";
@@ -11,9 +11,10 @@ const fail = (error: string, status: number) => NextResponse.json({ error }, { s
 /** Đích upload đã qua kiểm quyền: cấp key mới, nhận ra key của mình, và các key đang được DB dùng. */
 type Access = { make: (ext: string) => string; owns: (key: unknown) => boolean; current: () => Promise<(string | null | undefined)[]> };
 
-/** Body hợp lệ → loại file (audio hay ảnh); sai → null. Body có một trong playlistId / artistId / trackId (+ kind "audio" | "cover" cho bài). */
+/** Body hợp lệ → loại file (audio hay ảnh); sai → null. Body có `avatar: true` (ảnh đại diện của chính mình) hoặc một trong playlistId / artistId / trackId (+ kind "audio" | "cover" cho bài). */
 function parseTarget(body: Record<string, unknown> | null): { isAudio: boolean } | null {
   const { playlistId, artistId, trackId, kind } = body ?? {};
+  if (body?.avatar === true) return typeof trackId === "string" || typeof artistId === "string" || typeof playlistId === "string" ? null : { isAudio: false };
   const target = [trackId, artistId, playlistId].find((v) => typeof v === "string");
   if (typeof target !== "string" || !isUuid(target)) return null;
   const isAudio = typeof trackId === "string" && kind === "audio";
@@ -24,6 +25,16 @@ function parseTarget(body: Record<string, unknown> | null): { isAudio: boolean }
 /** Kiểm quyền theo đích: bài / nghệ sĩ → admin; ảnh bìa playlist → thành viên của playlist. */
 async function authorize(body: Record<string, string>, isAudio: boolean): Promise<Access | NextResponse> {
   const { playlistId, artistId, trackId } = body;
+  if ((body.avatar as unknown) === true) {
+    const sb = await supabaseServer();
+    const { data: { user } } = await sb.auth.getUser();
+    if (!user) return fail("Not signed in", 401);
+    return {
+      make: (ext) => avatarKeyFor(user.id, ext),
+      owns: (key) => isAvatarKey(user.id, key),
+      current: async () => [(await sb.from("profiles").select("avatar_key").eq("id", user.id).maybeSingle()).data?.avatar_key],
+    };
+  }
   if (typeof trackId === "string" || typeof artistId === "string") {
     const admin = await requireAdmin();
     if (!admin) return fail("Admins only", 403);
@@ -37,7 +48,7 @@ async function authorize(body: Record<string, string>, isAudio: boolean): Promis
     return {
       make: (ext) => artistImageKeyFor(artistId, ext),
       owns: (key) => isArtistImageKey(artistId, key),
-      current: async () => [(await admin.sb.from("artists").select("image_key").eq("id", artistId).maybeSingle()).data?.image_key],
+      current: async () => { const { data } = await admin.sb.from("artists").select("image_key,cover_key,about_key").eq("id", artistId).maybeSingle(); return [data?.image_key, data?.cover_key, data?.about_key]; },
     };
   }
   const sb = await supabaseServer();
@@ -54,6 +65,7 @@ async function authorize(body: Record<string, string>, isAudio: boolean): Promis
 
 /**
  * Cấp URL upload. Body: { contentType, size } + một trong:
+ * - avatar: true: ảnh đại diện của chính mình (đã đăng nhập)
  * - playlistId: ảnh bìa playlist (thành viên của playlist)
  * - artistId: ảnh nghệ sĩ (admin)
  * - trackId + kind ("audio" | "cover"): file nhạc (mp3 / m4a ≤ 15 MB) hoặc ảnh bìa của bài (admin)

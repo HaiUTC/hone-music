@@ -2,6 +2,7 @@ import Avatar from "@/components/avatar";
 import Cover from "@/components/cover";
 import InviteButton from "@/components/invite-button";
 import { Plus } from "@phosphor-icons/react/dist/ssr";
+import { formatSaves, formatSongs } from "@/use-cases/format-duration";
 
 type Props = {
   name: string;
@@ -10,10 +11,14 @@ type Props = {
   cover: string | null;
   members: { id: string; name: string; avatar: string | null; hone?: boolean }[];
   songs: number;
+  /** tổng giây của các bài hiển thị */
+  totalSeconds: number;
+  /** số lượt lưu (0 = không hiện) */
+  saves: number;
   inviteCode: string | null;
 };
 
-export default function PlaylistHeader({ name, description, isPublic, cover, members, songs, inviteCode }: Props) {
+export default function PlaylistHeader({ name, description, isPublic, cover, members, songs, totalSeconds, saves, inviteCode }: Props) {
   const [first, ...rest] = members;
   return (
     <div className="flex items-end gap-6 bg-gradient-to-b from-[#4a4a4a] to-transparent p-6 pt-16">
@@ -28,7 +33,8 @@ export default function PlaylistHeader({ name, description, isPublic, cover, mem
             {members.slice(0, 3).map((m) => <span key={m.id} className="rounded-full ring-2 ring-[#4a4a4a]"><Avatar src={m.avatar} name={m.name} size={24} hone={m.hone} /></span>)}
           </span>
           <span className="font-bold">{first?.name}{rest.length > 0 && ` and ${rest.length} more`}</span>
-          <span className="text-muted">• {songs} {songs === 1 ? "song" : "songs"}</span>
+          {formatSaves(saves) && <span className="text-muted">• {formatSaves(saves)}</span>}
+          <span className="text-muted">• {formatSongs(songs, totalSeconds)}</span>
         </div>
       </div>
     </div>

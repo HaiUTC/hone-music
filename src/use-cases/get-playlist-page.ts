@@ -26,8 +26,15 @@ export async function getPlaylistPage(id: string) {
     .map((m) => ({ id: m, name: byId.get(m)!.display_name as string, avatar: mediaUrl(byId.get(m)!.avatar_key), hone: !!byId.get(m)!.is_hone }));
 
   // bài mà user không được xem (vd. bài Suno private của người khác) bị RLS ẩn → bỏ qua
+  // lưu playlist (chỉ nghe): chỉ có nghĩa với người không phải thành viên xem playlist công khai
+  const [{ data: save }, { data: saves }] = await Promise.all([
+    user && !isMember ? sb.from("saved_playlists").select("playlist_id").eq("user_id", user.id).eq("playlist_id", id).maybeSingle() : Promise.resolve({ data: null }),
+    sb.rpc("playlist_save_count", { pid: id }),
+  ]);
+
   const trackRows = (rows ?? []).flatMap((r) => { const t = (Array.isArray(r.tracks) ? r.tracks[0] : r.tracks) as TrackJoin | null; return t ? [{ ...t, added_at: r.added_at as string }] : []; });
 
+  const tracks = await resolveTracks(sb, trackRows);
   return {
     id: p.id as string,
     name: p.name as string,
@@ -38,6 +45,10 @@ export async function getPlaylistPage(id: string) {
     inviteCode: (invite?.code as string | undefined) ?? null,
     memberCount: memberIds.length,
     members,
-    tracks: await resolveTracks(sb, trackRows),
+    canSave: !!user && !isMember && (p.is_public as boolean),
+    saved: !!save,
+    saves: Number(saves ?? 0),
+    totalSeconds: tracks.reduce((sum, t) => sum + t.duration, 0),
+    tracks,
   };
 }

@@ -10,9 +10,9 @@ const args = new Set(process.argv.slice(2));
 const PORT = Number(process.env.PORT ?? 3100);
 const BASE = process.env.BASE ?? `http://localhost:${PORT}`;
 
-const UNIT = ["add-panel-store", "artist-id", "artist-input", "cover-image", "cover-upload", "featured-cover", "filter-options", "likes-store", "lyrics", "m4a", "mp3", "parse-lrc", "playback-state", "player-store", "playlist-input", "recent-searches", "right-panel-store", "safe-next", "toast-store", "track-upload"];
+const UNIT = ["add-panel-store", "artist-id", "artist-input", "cover-image", "cover-upload", "featured-cover", "filter-options", "format-duration", "likes-store", "lyrics", "m4a", "mp3", "parse-lrc", "playback-state", "player-store", "playlist-input", "profile-input", "recent-searches", "right-panel-store", "safe-next", "toast-store", "track-upload"];
 const DB = ["rls", "save-track", "lyrics-read", "signup-redirect", "r2", ...(args.has("--with-auth") ? ["auth-signup"] : [])]; // Supabase / R2 thật, không cần server
-const APP = ["guard", "pages", "cover-flow", "tracks-by-ids", "artist-info", "admin-users", "admin-artists", "admin-tracks", "admin-playlists", "hone-identity"]; // cần app đang chạy
+const APP = ["guard", "pages", "cover-flow", "tracks-by-ids", "artist-info", "admin-users", "admin-artists", "admin-tracks", "admin-playlists", "hone-identity", "saved-playlists", "follow", "profile"]; // cần app đang chạy
 
 const open = () => new Promise((ok) => { const s = createConnection(PORT, "127.0.0.1"); s.on("connect", () => { s.destroy(); ok(true); }); s.on("error", () => ok(false)); });
 const run = (name) => new Promise((ok) => {
@@ -53,6 +53,10 @@ try {
       if (!(await open())) { console.error("Không bật được server (đã `pnpm build` chưa?)"); process.exit(1); }
     }
     await runGroup("app (cần server)", APP);
+    // lưới an toàn: test nào để sót user / artist / playlist rác trên Supabase thật thì xoá luôn và báo FAIL
+    const c = spawnSync(process.execPath, ["--env-file=.env.local", "scripts/clean-test-data.mjs", "--fail-if-found"], { encoding: "utf8", env: { ...process.env, NODE_NO_WARNINGS: "1" } });
+    console.log(`\n── dữ liệu test còn sót\n${c.status === 0 ? "ok    không có" : "FAIL  " + c.stdout.trim().split("\n").join("\n        ")}`);
+    results.push({ name: "dữ-liệu-test-còn-sót", code: c.status === 0 ? 0 : 1, ms: 0, pass: c.status === 0 ? 1 : 0, bad: [] });
   }
 } finally {
   server?.kill();
