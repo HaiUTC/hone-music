@@ -1,3 +1,4 @@
+import { discardUpload } from "@/infra/discard-upload";
 import { checkFaststart } from "@/use-cases/m4a";
 import { checkMp3Tag } from "@/use-cases/mp3";
 import { AUDIO_MAX_BYTES, parseAudioUpload } from "@/use-cases/track-upload";
@@ -20,9 +21,10 @@ function audioSeconds(file: File): Promise<number> {
 
 /**
  * Chạy ở trình duyệt: kiểm tra file (mp3 / m4a ≤ 15 MB, mp3 không có thẻ ID3 quá nặng, m4a phải faststart) → đọc độ dài → xin URL → PUT lên R2.
+ * `replacing` = key của file nhạc tạm đã upload lần trước (chưa lưu): upload mới xong thì xoá nó khỏi R2.
  * Loại file theo đuôi (trình duyệt báo `file.type` không thống nhất cho m4a). Lỗi → throw Error với thông báo hiển thị được.
  */
-export async function uploadAudio(file: File, trackId: string): Promise<{ key: string; duration: number }> {
+export async function uploadAudio(file: File, trackId: string, replacing?: string | null): Promise<{ key: string; duration: number }> {
   const ext = file.name.split(".").pop()?.toLowerCase() ?? "";
   const contentType = TYPE[ext];
   const check = parseAudioUpload(contentType, file.size);
@@ -43,5 +45,6 @@ export async function uploadAudio(file: File, trackId: string): Promise<{ key: s
   if (!r.ok) throw new Error(data.error ?? "Couldn't upload the audio");
   const put = await fetch(data.uploadUrl, { method: "PUT", headers: { "content-type": contentType, "cache-control": UPLOAD_CACHE_CONTROL }, body: file });
   if (!put.ok) throw new Error("Couldn't upload the audio");
+  discardUpload({ trackId, kind: "audio" }, replacing);
   return { key: data.key, duration };
 }

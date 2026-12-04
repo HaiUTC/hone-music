@@ -360,3 +360,10 @@
 - **Chưa kiểm chứng bằng trình duyệt**: việc modal thật sự bật lên sau hydrate và URL được dọn (test chỉ thấy props trong HTML).
 - Alex: bỏ luôn `/forgot-password`. `authPath` nhận thêm mode `"forgot"`; proxy ánh xạ `/login|/signup|/forgot-password` → modal tương ứng (`OLD_AUTH_PAGES`); `welcome` nhận `?auth=forgot`. `PUBLIC` của proxy chỉ còn `/auth/`. Test guard: link cũ → `/?auth=forgot`, modal mở ở chế độ forgot, đã đăng nhập → `/`.
 
+
+## Dọn file tạm khi chọn file khác + sửa test để sót dữ liệu (2026-12-04)
+- **Test để sót artist rác trên Supabase thật**: `test-admin-tracks` tạo artist `TrkOther …`, đổi bài sang artist đó rồi xoá artist ở cuối — nhưng bài vẫn trỏ tới nó (lần `updateTrack` cuối bị từ chối) nên FK chặn xoá, lỗi bị nuốt, `finally` không dọn → mỗi lần chạy sót 1 artist. Sửa: lưu `otherId`, xoá trong `finally` sau khi xoá bài. Đã xoá 5 dòng rác trong DB.
+- **File R2 mồ côi khi chọn file khác trong modal** (Alex: "upload file mới thì xoá file cũ"): modal upload lên R2 ngay khi chọn file, nên chọn A rồi chọn B để lại A. Thêm `DELETE /api/upload-url` (cùng đích + quyền như POST: playlist → thành viên, nghệ sĩ / bài → admin). Chỉ xoá khi key đúng thư mục của đích (và đúng loại: audio / ảnh) **và không phải key đang lưu trong DB**. `uploadImage` / `uploadAudio` nhận thêm `replacing` (key tạm trước đó, chỉ là chuỗi — `undefined` = file đang lưu, `null` = đã gỡ thì không xoá) và gọi `discardUpload` **sau khi PUT file mới thành công** (PUT lỗi thì file cũ còn để modal vẫn lưu được). Xoá kiểu best-effort, lỗi bỏ qua.
+- Route `upload-url` tách `parseTarget` + `authorize` dùng chung cho POST / DELETE (hành vi POST không đổi).
+- Test: `test-admin-tracks` (13 check: user thường, key đang dùng, sai loại, bài khác, key lạ, xoá đúng), `test-cover-flow` (5), `test-admin-artists` (4) — R2 + Supabase thật, ALL PASS.
+- Chưa xử lý: đóng modal không lưu sau khi đã upload, và nút Remove photo sau khi vừa upload vẫn để file tạm.

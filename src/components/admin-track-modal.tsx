@@ -46,13 +46,13 @@ export default function TrackModal({ track, artists, defaultArtist = "", onClose
   };
 
   const chooseAudio = (f?: File) => f && run("audio", async () => {
-    const { key, duration } = await uploadAudio(f, id);
+    const { key, duration } = await uploadAudio(f, id, audio?.key);
     setAudio({ key, duration, name: f.name });
     if (!title.trim()) setTitle(f.name.replace(/\.[^.]+$/, ""));
     if (audioInput.current) audioInput.current.value = "";
   });
   const choosePhoto = (f?: File) => f && run("cover", async () => {
-    const { key, preview } = await uploadImage(f, { trackId: id });
+    const { key, preview } = await uploadImage(f, { trackId: id }, photo.key);
     setPhoto({ key, preview });
     if (photoInput.current) photoInput.current.value = "";
   });

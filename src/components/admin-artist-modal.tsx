@@ -26,7 +26,7 @@ export default function ArtistModal({ artist, onClose }: { artist?: ArtistForm; 
     if (!f) return;
     setError(""); setBusy("upload");
     try {
-      const { key, preview } = await uploadImage(f, { artistId: id });
+      const { key, preview } = await uploadImage(f, { artistId: id }, photo.key);
       setPhoto({ key, preview });
     } catch (e) {
       setError(e instanceof Error ? e.message : "Couldn't upload the image");

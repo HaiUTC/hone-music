@@ -56,6 +56,13 @@ try {
   let a = await row(probe);
   check("createArtist: lưu tên đã cắt khoảng trắng, bio, image_key", a?.name === name && a?.bio === "Bio" && a?.image_key === up1.key, JSON.stringify(a));
   const bad1 = newId();
+  // xoá ảnh tạm khi chọn ảnh khác (DELETE /api/upload-url)
+  const tmp = await uploadImg(admin.cookie, probe); keys.push(tmp.key);
+  const del = (cookie, body) => fetch(`${base}/api/upload-url`, { method: "DELETE", redirect: "manual", headers: { "content-type": "application/json", cookie }, body: JSON.stringify(body) });
+  r = await del(user.cookie, { artistId: probe, key: tmp.key }); check("DELETE ảnh tạm: user thường bị chặn, file còn", (r.status === 403 || r.status === 307) && (await alive(tmp.key)), r.status);
+  r = await del(admin.cookie, { artistId: probe, key: up1.key }); check("DELETE: ảnh đang là image_key → 400, file còn", r.status === 400 && (await alive(up1.key)), r.status);
+  r = await del(admin.cookie, { artistId: crypto.randomUUID(), key: tmp.key }); check("DELETE: key của nghệ sĩ khác → 400, file còn", r.status === 400 && (await alive(tmp.key)), r.status);
+  r = await del(admin.cookie, { artistId: probe, key: tmp.key }); check("DELETE: ảnh tạm của nghệ sĩ → 200, xoá khỏi R2", r.status === 200 && !(await alive(tmp.key)), r.status);
   await call("createArtist", [bad1, { name: "X", bio: "", imageKey: up1.key }], admin.cookie);
   check("createArtist: image_key của nghệ sĩ khác bị từ chối", !(await row(bad1)));
   const bad2 = newId();

@@ -93,6 +93,6 @@ Tiến độ (2026-12-04): A–E xong (trừ deploy Cloudflare); F xong (F1–F4
 - Auth: DMARC cho Resend (mail vào Spam) — Alex tự làm ở Cloudflare DNS.
 - ~~Đăng ký tài khoản mới chưa giữ `next`~~ → đã sửa 2026-12-04 (`next` đi theo link xác nhận email → trang Email confirmed → nút Log in quay lại đúng link mời); `test-signup-redirect` 4, `test-safe-next`, `test-guard`. Alex thử bằng email thật.
 - ~~Recently played / Recent searches dùng chung giữa các tài khoản~~ → đã tách theo tài khoản 2026-12-04 (khoá `items:<userId>`); dữ liệu cũ (khoá `items`) bị bỏ qua, mất tối đa 20 mục.
-- File mồ côi trên R2: upload ảnh bìa rồi huỷ modal thì file vẫn nằm đó (ảnh cũ khi thay/gỡ/xoá playlist đã được dọn). Cần job dọn nếu thành vấn đề.
+- File mồ côi trên R2: còn lại khi upload xong rồi **đóng modal không lưu** (hoặc bấm Remove photo sau khi vừa upload) — file tạm vẫn nằm đó. Chọn file khác thay file tạm thì đã tự xoá (2026-12-04, `DELETE /api/upload-url`); ảnh cũ khi lưu / gỡ / xoá playlist đã được dọn. Cần job dọn nếu thành vấn đề.
 - Link mời không có cách thu hồi / tạo lại; chủ chưa gỡ được thành viên khác.
 - Số bài mỗi playlist ở popover "Add to playlist" đếm từ 1 truy vấn (giới hạn 1000 dòng của PostgREST) — đủ cho hiện tại.

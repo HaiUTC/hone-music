@@ -30,7 +30,7 @@ const upload = async (cookie, trackId, kind, contentType, body) => {
 };
 
 const users = [], tracks = [], keys = [];
-let artistId;
+let artistId, otherId;
 try {
   const probe = await svc.from("tracks").select("lyrics").limit(1);
   if (probe.error) { console.log("Chưa chạy migration 0004_track_lyrics.sql:", probe.error.message); process.exit(2); }
@@ -71,6 +71,20 @@ try {
   let t = await row(t1);
   check("createTrack: manual + public + đúng artist / thời lượng / key / ảnh", t?.source === "manual" && t.is_public === true && t.artist_id === artistId && t.duration === 187 && t.audio_key === a1.key && t.cover_key === c1.key && t.title === `Song ${tag}` && t.owner_id === null, JSON.stringify(t));
   check("createTrack: lyric synced lưu đúng + nguồn lrclib", t?.lyrics === LRC && t.lyrics_source === "lrclib");
+  // ── xoá file tạm khi chọn file khác (DELETE /api/upload-url)
+  const del = (cookie, body) => fetch(`${base}/api/upload-url`, { method: "DELETE", redirect: "manual", headers: { "content-type": "application/json", cookie }, body: JSON.stringify(body) });
+  const tmpA = await upload(admin.cookie, t1, "audio", "audio/mpeg", mp3), tmpC = await upload(admin.cookie, t1, "cover", "image/png", png);
+  r = await del(user.cookie, { trackId: t1, kind: "audio", key: tmpA.key }); check("DELETE file tạm: user thường bị chặn, file còn", (r.status === 403 || r.status === 307) && (await alive(tmpA.key)), r.status);
+  r = await del(admin.cookie, { trackId: t1, kind: "audio", key: a1.key }); check("DELETE: key đang được bài dùng → 400, file còn", r.status === 400 && (await alive(a1.key)), r.status);
+  r = await del(admin.cookie, { trackId: t1, kind: "cover", key: c1.key }); check("DELETE: ảnh bìa đang dùng → 400, file còn", r.status === 400 && (await alive(c1.key)), r.status);
+  r = await del(admin.cookie, { trackId: t1, kind: "audio", key: tmpC.key }); check("DELETE: kind audio mà key là ảnh → 400, file còn", r.status === 400 && (await alive(tmpC.key)), r.status);
+  r = await del(admin.cookie, { trackId: newId(), kind: "audio", key: tmpA.key }); check("DELETE: key của bài khác → 400, file còn", r.status === 400 && (await alive(tmpA.key)), r.status);
+  for (const key of [`tracks/${t1}/../x.mp3`, "tracks/x.mp3", 5, undefined]) { r = await del(admin.cookie, { trackId: t1, kind: "audio", key }); check(`DELETE: key lạ ${JSON.stringify(key)} → 400`, r.status === 400, r.status); }
+  r = await del(admin.cookie, { trackId: t1, kind: "audio", key: tmpA.key }); check("DELETE: file nhạc tạm của đúng bài → 200, xoá khỏi R2", r.status === 200 && !(await alive(tmpA.key)), r.status);
+  r = await del(admin.cookie, { trackId: t1, kind: "cover", key: tmpC.key }); check("DELETE: ảnh bìa tạm của đúng bài → 200, xoá khỏi R2", r.status === 200 && !(await alive(tmpC.key)), r.status);
+  r = await del(admin.cookie, { kind: "audio", key: a1.key }); check("DELETE: thiếu đích → 400", r.status === 400, r.status);
+  check("file đang dùng vẫn nguyên sau các lần xoá", (await alive(a1.key)) && (await alive(c1.key)));
+
   const bad = async (label, id, input, who = admin) => { await call("createTrack", [id, input], who.cookie); check(`createTrack: ${label} → không tạo`, !(await row(id))); };
   await bad("user thường", newId(), { ...good, audioKey: (await upload(admin.cookie, tracks.at(-1), "audio", "audio/mpeg", mp3)).key }, user);
   const b2 = newId(); await bad("thiếu file nhạc", b2, { ...good, audioKey: undefined });
@@ -103,14 +117,13 @@ try {
   await call("updateTrack", [t1, { title: `Song ${tag} v3`, artistId, coverKey: null, lyrics: "", lyricsSource: null }], admin.cookie);
   t = await row(t1);
   check("updateTrack: không gửi file → giữ nhạc; gỡ ảnh → null + xoá R2; xoá lyric → null cả nguồn", t.audio_key === a1b.key && t.cover_key === null && !(await alive(c1.key)) && t.lyrics === null && t.lyrics_source === null);
-  const other = (await svc.from("artists").insert({ name: `TrkOther ${tag}` }).select("id").single()).data.id;
+  const other = otherId = (await svc.from("artists").insert({ name: `TrkOther ${tag}` }).select("id").single()).data.id;
   await call("updateTrack", [t1, { title: `Song ${tag} v3`, artistId: other, lyrics: "", lyricsSource: null }], admin.cookie);
   check("updateTrack: đổi nghệ sĩ", (await row(t1)).artist_id === other);
   await call("updateTrack", [t1, { title: "Hacked", artistId, lyrics: "", lyricsSource: null }], user.cookie);
   check("user thường gọi updateTrack → không đổi gì", (await row(t1)).title === `Song ${tag} v3`);
   await call("updateTrack", [t1, { title: "X", artistId, audioKey: a2.key, duration: 10, lyrics: "" }], admin.cookie);
   t = await row(t1); check("updateTrack: audio key của bài khác bị từ chối → giữ nguyên file + tên", t.audio_key === a1b.key && t.title === `Song ${tag} v3`);
-  await svc.from("artists").delete().eq("id", other);
 
   // bài Suno (không phải nhạc admin) không được sửa / xoá qua màn admin
   const sunoId = newId();
@@ -147,7 +160,7 @@ try {
   if (r.status !== 502) check("tìm lyric: không có kết quả → 200 + hits rỗng", r.status === 200 && (await r.json()).hits.length === 0, r.status);
 } finally {
   for (const id of tracks) await svc.from("tracks").delete().eq("id", id);
-  if (artistId) await svc.from("artists").delete().eq("id", artistId);
+  for (const id of [artistId, otherId]) if (id) await svc.from("artists").delete().eq("id", id); // sau khi xoá bài (FK)
   for (const k of keys) await r2.send(new DeleteObjectCommand({ Bucket: R2_BUCKET, Key: k })).catch(() => {});
   for (const id of users) await svc.auth.admin.deleteUser(id);
 }

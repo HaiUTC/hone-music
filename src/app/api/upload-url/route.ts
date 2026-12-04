@@ -1,12 +1,56 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { presignUpload, r2Configured } from "@/infra/r2";
+import { deleteObject, presignUpload, r2Configured } from "@/infra/r2";
 import { supabaseServer } from "@/infra/supabase/server";
-import { artistImageKeyFor, coverKeyFor, parseCoverUpload } from "@/use-cases/cover-upload";
+import { artistImageKeyFor, coverKeyFor, isArtistImageKey, isCoverKey, parseCoverUpload } from "@/use-cases/cover-upload";
 import { isInviteCode as isUuid } from "@/use-cases/get-invite";
 import { requireAdmin } from "@/use-cases/require-admin";
-import { audioKeyFor, parseAudioUpload, trackCoverKeyFor } from "@/use-cases/track-upload";
+import { audioKeyFor, isTrackAudioKey, isTrackCoverKey, parseAudioUpload, trackCoverKeyFor } from "@/use-cases/track-upload";
 
 const fail = (error: string, status: number) => NextResponse.json({ error }, { status });
+
+/** Đích upload đã qua kiểm quyền: cấp key mới, nhận ra key của mình, và các key đang được DB dùng. */
+type Access = { make: (ext: string) => string; owns: (key: unknown) => boolean; current: () => Promise<(string | null | undefined)[]> };
+
+/** Body hợp lệ → loại file (audio hay ảnh); sai → null. Body có một trong playlistId / artistId / trackId (+ kind "audio" | "cover" cho bài). */
+function parseTarget(body: Record<string, unknown> | null): { isAudio: boolean } | null {
+  const { playlistId, artistId, trackId, kind } = body ?? {};
+  const target = [trackId, artistId, playlistId].find((v) => typeof v === "string");
+  if (typeof target !== "string" || !isUuid(target)) return null;
+  const isAudio = typeof trackId === "string" && kind === "audio";
+  if (typeof trackId === "string" && !isAudio && kind !== "cover") return null;
+  return { isAudio };
+}
+
+/** Kiểm quyền theo đích: bài / nghệ sĩ → admin; ảnh bìa playlist → thành viên của playlist. */
+async function authorize(body: Record<string, string>, isAudio: boolean): Promise<Access | NextResponse> {
+  const { playlistId, artistId, trackId } = body;
+  if (typeof trackId === "string" || typeof artistId === "string") {
+    const admin = await requireAdmin();
+    if (!admin) return fail("Admins only", 403);
+    if (typeof trackId === "string") {
+      return {
+        make: (ext) => (isAudio ? audioKeyFor(trackId, ext) : trackCoverKeyFor(trackId, ext)),
+        owns: (key) => (isAudio ? isTrackAudioKey(trackId, key) : isTrackCoverKey(trackId, key)),
+        current: async () => { const { data } = await admin.sb.from("tracks").select("audio_key, cover_key").eq("id", trackId).maybeSingle(); return [data?.audio_key, data?.cover_key]; },
+      };
+    }
+    return {
+      make: (ext) => artistImageKeyFor(artistId, ext),
+      owns: (key) => isArtistImageKey(artistId, key),
+      current: async () => [(await admin.sb.from("artists").select("image_key").eq("id", artistId).maybeSingle()).data?.image_key],
+    };
+  }
+  const sb = await supabaseServer();
+  const { data: { user } } = await sb.auth.getUser();
+  if (!user) return fail("Not signed in", 401);
+  const { count } = await sb.from("playlist_members").select("user_id", { count: "exact", head: true }).eq("playlist_id", playlistId).eq("user_id", user.id);
+  if (!count) return fail("You can't edit this playlist", 403);
+  return {
+    make: (ext) => coverKeyFor(playlistId, ext),
+    owns: (key) => isCoverKey(playlistId, key),
+    current: async () => [(await sb.from("playlists").select("cover_key").eq("id", playlistId).maybeSingle()).data?.cover_key],
+  };
+}
 
 /**
  * Cấp URL upload. Body: { contentType, size } + một trong:
@@ -18,26 +62,28 @@ const fail = (error: string, status: number) => NextResponse.json({ error }, { s
 export async function POST(req: NextRequest) {
   if (!r2Configured()) return fail("Uploads aren't set up yet", 503);
   const body = await req.json().catch(() => null);
-  const { playlistId, artistId, trackId, kind } = body ?? {};
-  const target = [trackId, artistId, playlistId].find((v) => typeof v === "string");
-  if (typeof target !== "string" || !isUuid(target)) return fail("Invalid request", 400);
-
-  const isAudio = typeof trackId === "string" && kind === "audio";
-  if (typeof trackId === "string" && !isAudio && kind !== "cover") return fail("Invalid request", 400);
-  const parsed = isAudio ? parseAudioUpload(body.contentType, body.size) : parseCoverUpload(body.contentType, body.size);
+  const target = parseTarget(body);
+  if (!target) return fail("Invalid request", 400);
+  const parsed = target.isAudio ? parseAudioUpload(body.contentType, body.size) : parseCoverUpload(body.contentType, body.size);
   if ("error" in parsed) return fail(parsed.error, 400);
-
-  let key: string;
-  if (typeof trackId === "string" || typeof artistId === "string") {
-    if (!(await requireAdmin())) return fail("Admins only", 403);
-    key = typeof trackId === "string" ? (isAudio ? audioKeyFor(trackId, parsed.ext) : trackCoverKeyFor(trackId, parsed.ext)) : artistImageKeyFor(artistId, parsed.ext);
-  } else {
-    const sb = await supabaseServer();
-    const { data: { user } } = await sb.auth.getUser();
-    if (!user) return fail("Not signed in", 401);
-    const { count } = await sb.from("playlist_members").select("user_id", { count: "exact", head: true }).eq("playlist_id", playlistId).eq("user_id", user.id);
-    if (!count) return fail("You can't edit this playlist", 403);
-    key = coverKeyFor(playlistId, parsed.ext);
-  }
+  const access = await authorize(body, target.isAudio);
+  if (access instanceof NextResponse) return access;
+  const key = access.make(parsed.ext);
   return NextResponse.json({ key, uploadUrl: await presignUpload(key, body.contentType, body.size) });
+}
+
+/**
+ * Xoá file đã upload nhưng chưa lưu (client gọi sau khi chọn file mới thay file tạm trước đó). Body: cùng đích như POST + { key }.
+ * Chỉ xoá key do mình cấp cho đúng đích này và KHÔNG phải key đang được DB dùng.
+ */
+export async function DELETE(req: NextRequest) {
+  if (!r2Configured()) return fail("Uploads aren't set up yet", 503);
+  const body = await req.json().catch(() => null);
+  const target = parseTarget(body);
+  if (!target) return fail("Invalid request", 400);
+  const access = await authorize(body, target.isAudio);
+  if (access instanceof NextResponse) return access;
+  if (!access.owns(body.key) || (await access.current()).includes(body.key)) return fail("Invalid request", 400);
+  await deleteObject(body.key);
+  return NextResponse.json({ ok: true });
 }

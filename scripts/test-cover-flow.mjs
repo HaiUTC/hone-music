@@ -56,6 +56,16 @@ try {
   check("trang playlist dùng ảnh bìa", html.includes(`${R2_PUBLIC_URL}/${up.key}`));
   const home = await (await fetch(`${base}/`, { headers: { cookie: ca } })).text();
   check("sidebar dùng ảnh bìa", home.includes(`${R2_PUBLIC_URL}/${up.key}`));
+  // xoá ảnh tạm khi chọn ảnh khác (DELETE /api/upload-url): chỉ ảnh tạm của playlist này, không đụng ảnh đang dùng
+  const alive = async (k) => (await fetch(`${R2_PUBLIC_URL}/${k}`, { headers: { Range: "bytes=0-0" } })).status < 300;
+  const del = (cookie, body) => fetch(`${base}/api/upload-url`, { method: "DELETE", redirect: "manual", headers: { "content-type": "application/json", ...(cookie ? { cookie } : {}) }, body: JSON.stringify(body) });
+  const tmp = await (await post(ca, req)).json(); ids.keys.push(tmp.key);
+  await fetch(tmp.uploadUrl, { method: "PUT", headers: { "content-type": "image/png", "cache-control": CC }, body: png });
+  r = await del(null, { playlistId: pl.id, key: tmp.key }); check("DELETE ảnh tạm: chưa đăng nhập → bị chặn, file còn", r.status === 307 && (await alive(tmp.key)), r.status);
+  r = await del(cb, { playlistId: pl.id, key: tmp.key }); check("DELETE ảnh tạm: người ngoài playlist → 403, file còn", r.status === 403 && (await alive(tmp.key)), r.status);
+  r = await del(ca, { playlistId: pl.id, key: up.key }); check("DELETE: ảnh đang là cover_key → 400, file còn", r.status === 400 && (await alive(up.key)), r.status);
+  r = await del(ca, { playlistId: pl.id, key: `covers/playlists/${crypto.randomUUID()}/${crypto.randomUUID()}.png` }); check("DELETE: key của playlist khác → 400", r.status === 400, r.status);
+  r = await del(ca, { playlistId: pl.id, key: tmp.key }); check("DELETE: ảnh tạm của playlist → 200, xoá khỏi R2", r.status === 200 && !(await alive(tmp.key)), r.status);
 } catch (e) { fails++; console.error("ERROR", e); }
 finally {
   for (const Key of ids.keys) await r2.send(new DeleteObjectCommand({ Bucket: R2_BUCKET, Key })).catch(() => {});

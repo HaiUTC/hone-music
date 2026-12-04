@@ -26,7 +26,7 @@ export default function EditPlaylistModal({ id, name, description, isPublic, cov
     setError("");
     setUploading(true);
     try {
-      const { key, preview } = await uploadImage(f, { playlistId: id });
+      const { key, preview } = await uploadImage(f, { playlistId: id }, photo.key);
       setPhoto({ key, preview });
     } catch (e) {
       setError(e instanceof Error ? e.message : "Couldn't upload the image");
