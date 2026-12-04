@@ -1,0 +1,44 @@
+// Chạy: node scripts/test-track-upload.mjs (Node >= 22.18)
+import { audioKeyFor, AUDIO_MAX_BYTES, isTrackAudioKey, isTrackCoverKey, ownTrackKeys, parseAudioUpload, parseTrackInput, trackCoverKeyFor } from "../src/use-cases/track-upload.ts";
+
+let fails = 0;
+const check = (n, ok, x = "") => (ok || fails++, console.log(`${ok ? "PASS" : "FAIL"}  ${n}${ok ? "" : "  " + x}`));
+const id = "11111111-1111-1111-1111-111111111111", other = "22222222-2222-2222-2222-222222222222", art = "33333333-3333-3333-3333-333333333333";
+
+// ownTrackKeys
+check("ownTrackKeys: giữ key trong tracks/<id>/", ownTrackKeys(id, [`tracks/${id}/a.mp3`, `tracks/${id}/b.webp`]).length === 2);
+check("ownTrackKeys: bỏ link ngoài, null, undefined", ownTrackKeys(id, ["https://www.soundhelix.com/x.mp3", null, undefined]).length === 0);
+check("ownTrackKeys: bỏ key bài khác / thư mục khác / không có dấu /", ownTrackKeys(id, [`tracks/${other}/a.mp3`, "covers/playlists/x/y.webp", "artists/x/y.webp", `tracks/${id}`]).length === 0);
+check("ownTrackKeys: bỏ path traversal", ownTrackKeys(id, [`tracks/${id}/../${other}/a.mp3`]).length === 0);
+
+// upload audio
+check("mp3 / m4a hợp lệ", !("error" in parseAudioUpload("audio/mpeg", 1000)) && !("error" in parseAudioUpload("audio/mp4", 1000)));
+check("wav / ogg / flac / ảnh / rỗng bị từ chối", ["audio/wav", "audio/ogg", "audio/flac", "image/png", "", undefined].every((t) => "error" in parseAudioUpload(t, 1000)));
+check("quá 15 MB bị từ chối, đúng 15 MB được", "error" in parseAudioUpload("audio/mpeg", AUDIO_MAX_BYTES + 1) && !("error" in parseAudioUpload("audio/mpeg", AUDIO_MAX_BYTES)));
+check("size 0 / âm / không nguyên / không phải số bị từ chối", [0, -1, 1.5, "10", null].every((n) => "error" in parseAudioUpload("audio/mpeg", n)));
+check("đuôi theo loại file", parseAudioUpload("audio/mpeg", 5).ext === "mp3" && parseAudioUpload("audio/mp4", 5).ext === "m4a");
+
+// key
+const ak = audioKeyFor(id, "mp3"), ck = trackCoverKeyFor(id, "webp");
+check("key audio / cover hợp lệ đúng loại, đúng bài", isTrackAudioKey(id, ak) && isTrackCoverKey(id, ck) && ak.startsWith(`tracks/${id}/`));
+check("audio key không lẫn với cover key, bài khác bị từ chối", !isTrackCoverKey(id, ak) && !isTrackAudioKey(id, ck) && !isTrackAudioKey(other, ak));
+check("key lạ / traversal / đuôi sai / không phải chuỗi bị từ chối", [`tracks/${id}/../x.mp3`, `tracks/${id}/abc.mp3`, `tracks/${id}/${crypto.randomUUID()}.exe`, null, 5].every((k) => !isTrackAudioKey(id, k)));
+check("mỗi lần cấp key khác nhau (file cache vĩnh viễn, không ghi đè)", audioKeyFor(id, "mp3") !== audioKeyFor(id, "mp3"));
+
+// parseTrackInput
+const base = { title: "  Song  ", artistId: art, audioKey: ak, duration: 200, lyrics: "" };
+let r = parseTrackInput(id, base, true);
+check("tạo hợp lệ: cắt tên, lyric rỗng → null cả nguồn", r.value?.title === "Song" && r.value.lyrics === null && r.value.lyrics_source === null && r.value.audio_key === ak && r.value.duration === 200 && !("cover_key" in r.value));
+check("tên rỗng / > 150 ký tự bị từ chối", "error" in parseTrackInput(id, { ...base, title: "  " }, true) && "error" in parseTrackInput(id, { ...base, title: "a".repeat(151) }, true));
+check("thiếu / sai artistId bị từ chối", ["", "nope", undefined].every((artistId) => "error" in parseTrackInput(id, { ...base, artistId }, true)));
+check("tạo mới mà thiếu file nhạc bị từ chối; sửa không gửi file thì được (giữ nguyên)", "error" in parseTrackInput(id, { ...base, audioKey: undefined }, true) && !("error" in parseTrackInput(id, { ...base, audioKey: undefined, duration: undefined }, false)));
+check("sửa không gửi file → không có audio_key / duration trong thay đổi", !("audio_key" in parseTrackInput(id, { ...base, audioKey: undefined, duration: undefined }, false).value));
+check("audio key của bài khác / link ngoài bị từ chối", "error" in parseTrackInput(id, { ...base, audioKey: audioKeyFor(other, "mp3") }, true) && "error" in parseTrackInput(id, { ...base, audioKey: "https://x.com/a.mp3" }, true));
+check("thời lượng 0 / âm / thập phân / quá 4 giờ bị từ chối", [0, -3, 1.5, 4 * 3600 + 1, undefined].every((duration) => "error" in parseTrackInput(id, { ...base, duration }, true)));
+check("cover: key hợp lệ nhận, key lạ từ chối, null = gỡ, undefined = giữ", parseTrackInput(id, { ...base, coverKey: ck }, true).value.cover_key === ck && "error" in parseTrackInput(id, { ...base, coverKey: `tracks/${other}/${crypto.randomUUID()}.webp` }, true) && parseTrackInput(id, { ...base, coverKey: null }, false).value.cover_key === null);
+r = parseTrackInput(id, { ...base, lyrics: "[00:01.00]hi\r\n[00:02.00]yo  ", lyricsSource: "lrclib" }, true);
+check("lyric: chuẩn hoá xuống dòng, cắt khoảng trắng, giữ nguồn lrclib", r.value.lyrics === "[00:01.00]hi\n[00:02.00]yo" && r.value.lyrics_source === "lrclib");
+check("lyric có chữ mà nguồn thiếu / lạ → manual", ["manual", undefined, "suno", "evil"].every((s) => parseTrackInput(id, { ...base, lyrics: "la la", lyricsSource: s }, true).value.lyrics_source === (s === "lrclib" ? "lrclib" : "manual")));
+check("lyric > 50 KB bị từ chối, đúng 51200 ký tự được", "error" in parseTrackInput(id, { ...base, lyrics: "a".repeat(51201) }, true) && !("error" in parseTrackInput(id, { ...base, lyrics: "a".repeat(51200) }, true)));
+console.log(fails ? `\n${fails} FAIL` : "\nALL PASS");
+process.exit(fails ? 1 : 0);

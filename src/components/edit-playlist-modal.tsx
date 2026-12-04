@@ -5,9 +5,7 @@ import { Globe, Lock, PencilSimple, X } from "@phosphor-icons/react/dist/ssr";
 import { updatePlaylist } from "@/app/(app)/playlist/actions";
 import Cover from "@/components/cover";
 import { useDismiss } from "@/hooks/use-dismiss";
-import { toSquareWebp } from "@/infra/image-to-webp";
-import { COVER_PICK_MAX_BYTES } from "@/use-cases/cover-image";
-import { parseCoverUpload } from "@/use-cases/cover-upload";
+import { uploadImage } from "@/infra/upload-image";
 
 type Props = { id: string; name: string; description: string | null; isPublic: boolean; cover: string | null; onClose: () => void };
 
@@ -26,21 +24,10 @@ export default function EditPlaylistModal({ id, name, description, isPublic, cov
   const choose = async (f?: File) => {
     if (!f) return;
     setError("");
-    if (!f.type.startsWith("image/")) return setError("Please choose an image file");
-    if (f.size > COVER_PICK_MAX_BYTES) return setError("Image is too large (max 15 MB)");
     setUploading(true);
     try {
-      // cắt vuông + thu nhỏ + chuyển WebP trước khi upload (nhẹ hơn ảnh gốc nhiều); trình duyệt không mã hoá được WebP thì dùng file gốc
-      const webp = await toSquareWebp(f).catch(() => { throw new Error("Couldn't read this image"); });
-      const body: Blob = webp ?? f;
-      const check = parseCoverUpload(body.type, body.size);
-      if ("error" in check) throw new Error(check.error);
-      const r = await fetch("/api/upload-url", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ playlistId: id, contentType: body.type, size: body.size }) });
-      const data = await r.json();
-      if (!r.ok) throw new Error(data.error ?? "Couldn't upload the image");
-      const put = await fetch(data.uploadUrl, { method: "PUT", headers: { "content-type": body.type }, body });
-      if (!put.ok) throw new Error("Couldn't upload the image");
-      setPhoto({ key: data.key, preview: URL.createObjectURL(body) });
+      const { key, preview } = await uploadImage(f, { playlistId: id });
+      setPhoto({ key, preview });
     } catch (e) {
       setError(e instanceof Error ? e.message : "Couldn't upload the image");
     } finally {

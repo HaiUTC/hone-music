@@ -1,5 +1,5 @@
 // Chạy: node scripts/test-cover-upload.mjs (Node >= 22.18)
-import { coverKeyFor, COVER_MAX_BYTES, isCoverKey, parseCoverUpload } from "../src/use-cases/cover-upload.ts";
+import { artistImageKeyFor, coverKeyFor, COVER_MAX_BYTES, isArtistImageKey, isCoverKey, parseCoverUpload, UPLOAD_CACHE_CONTROL } from "../src/use-cases/cover-upload.ts";
 
 let fails = 0;
 const check = (n, ok, x = "") => (ok || fails++, console.log(`${ok ? "PASS" : "FAIL"}  ${n}${ok ? "" : "  " + x}`));
@@ -15,5 +15,9 @@ check("key do mình cấp hợp lệ cho đúng playlist", k.startsWith(`covers/
 check("key của playlist khác bị từ chối", !isCoverKey("22222222-2222-2222-2222-222222222222", k));
 check("key lạ / path traversal / không phải chuỗi bị từ chối", ["avatars/x.png", `covers/playlists/${pid}/../x.png`, `covers/playlists/${pid}/abc.png`, `covers/playlists/${pid}/${crypto.randomUUID()}.exe`, null, 5].every((x) => !isCoverKey(pid, x)));
 check("mỗi lần cấp key khác nhau", coverKeyFor(pid, "png") !== coverKeyFor(pid, "png"));
+const ak = artistImageKeyFor(pid, "webp");
+check("ảnh nghệ sĩ: key hợp lệ cho đúng nghệ sĩ, nằm ở artists/<id>/", ak.startsWith(`artists/${pid}/`) && isArtistImageKey(pid, ak), ak);
+check("ảnh nghệ sĩ: id khác / key ảnh bìa playlist / key lạ bị từ chối", !isArtistImageKey("22222222-2222-2222-2222-222222222222", ak) && !isArtistImageKey(pid, k) && !isCoverKey(pid, ak) && !isArtistImageKey(pid, `artists/${pid}/../x.png`) && !isArtistImageKey(pid, null));
+check("Cache-Control upload là immutable 1 năm", UPLOAD_CACHE_CONTROL === "public, max-age=31536000, immutable");
 console.log(fails ? `\n${fails} FAIL` : "\nALL PASS");
 process.exit(fails ? 1 : 0);

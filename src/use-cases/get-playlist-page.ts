@@ -18,12 +18,12 @@ export async function getPlaylistPage(id: string) {
   const isMember = !!user && memberIds.includes(user.id);
   // mã mời: chỉ thành viên đọc được (RLS)
   const { data: invite } = isMember ? await sb.from("playlist_invites").select("code").eq("playlist_id", id).maybeSingle() : { data: null };
-  const { data: people } = memberIds.length ? await sb.from("public_profiles").select("id,display_name,avatar_key").in("id", memberIds) : { data: [] };
+  const { data: people } = memberIds.length ? await sb.from("public_profiles").select("id,display_name,avatar_key,is_hone").in("id", memberIds) : { data: [] };
   const byId = new Map((people ?? []).map((x) => [x.id as string, x]));
   // chủ đứng đầu, rồi theo thứ tự tham gia
   const members = [p.owner_id as string, ...memberIds.filter((m) => m !== p.owner_id)]
     .filter((m) => byId.has(m))
-    .map((m) => ({ id: m, name: byId.get(m)!.display_name as string, avatar: mediaUrl(byId.get(m)!.avatar_key) }));
+    .map((m) => ({ id: m, name: byId.get(m)!.display_name as string, avatar: mediaUrl(byId.get(m)!.avatar_key), hone: !!byId.get(m)!.is_hone }));
 
   // bài mà user không được xem (vd. bài Suno private của người khác) bị RLS ẩn → bỏ qua
   const trackRows = (rows ?? []).flatMap((r) => { const t = (Array.isArray(r.tracks) ? r.tracks[0] : r.tracks) as TrackJoin | null; return t ? [{ ...t, added_at: r.added_at as string }] : []; });

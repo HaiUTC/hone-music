@@ -27,7 +27,7 @@ export default async function HomeSections() {
           </Link>
         ))}
       </div>
-      <CardRow title="Featured playlists" items={featured.map((p) => ({ id: p.id, title: p.name, subtitle: "Playlist", href: `/playlist/${p.id}` }))} />
+      <CardRow title="Featured playlists" items={featured.map((p) => ({ id: p.id, title: p.name, subtitle: "Playlist", href: `/playlist/${p.id}`, image: p.image }))} />
       <CardRow title="Artists" items={artists.map((a) => ({ id: a.id, title: a.name, subtitle: "Artist", href: `/artist/${a.id}`, image: mediaUrl(a.image_key), round: true }))} />
     </>
   );

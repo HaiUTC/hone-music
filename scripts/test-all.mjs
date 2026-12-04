@@ -1,0 +1,59 @@
+// Chạy toàn bộ test của Hone và in tóm tắt. Không cần cài thêm gì.
+//   pnpm test            : unit + DB/R2 + test trên app (tự bật `next start` ở :3100 nếu chưa chạy; cần đã `pnpm build`)
+//   pnpm test:unit       : chỉ logic thuần (không cần mạng / .env.local)
+//   node --env-file=.env.local scripts/test-all.mjs --build      : build trước rồi chạy tất cả
+//   node --env-file=.env.local scripts/test-all.mjs --with-auth   : thêm test-auth-signup (gửi mail thật qua Resend sandbox)
+import { spawn, spawnSync } from "node:child_process";
+import { createConnection } from "node:net";
+
+const args = new Set(process.argv.slice(2));
+const PORT = Number(process.env.PORT ?? 3100);
+const BASE = process.env.BASE ?? `http://localhost:${PORT}`;
+
+const UNIT = ["add-panel-store", "artist-input", "cover-image", "cover-upload", "featured-cover", "filter-options", "likes-store", "lyrics", "m4a", "mp3", "playback-state", "player-store", "playlist-input", "recent-searches", "safe-next", "toast-store", "track-upload"];
+const DB = ["rls", "save-track", "r2", ...(args.has("--with-auth") ? ["auth-signup"] : [])]; // Supabase / R2 thật, không cần server
+const APP = ["guard", "pages", "cover-flow", "admin-users", "admin-artists", "admin-tracks", "admin-playlists", "hone-identity"]; // cần app đang chạy
+
+const open = () => new Promise((ok) => { const s = createConnection(PORT, "127.0.0.1"); s.on("connect", () => { s.destroy(); ok(true); }); s.on("error", () => ok(false)); });
+const run = (name) => new Promise((ok) => {
+  const t0 = Date.now(), out = [];
+  const p = spawn(process.execPath, ["--env-file=.env.local", `scripts/test-${name}.mjs`], { env: { ...process.env, BASE, NODE_NO_WARNINGS: "1" } });
+  p.stdout.on("data", (d) => out.push(d)); p.stderr.on("data", (d) => out.push(d));
+  p.on("close", (code) => {
+    const text = Buffer.concat(out).toString();
+    ok({ name, code, ms: Date.now() - t0, pass: (text.match(/^PASS/gm) ?? []).length, bad: text.split("\n").filter((l) => /^(FAIL|ERROR|Chưa chạy migration)/.test(l)) });
+  });
+});
+
+const results = [];
+const runGroup = async (title, names) => {
+  console.log(`\n── ${title}`);
+  for (const n of names) {
+    const r = await run(n); results.push(r);
+    console.log(`${r.code === 0 ? "ok  " : "FAIL"}  ${n.padEnd(18)} ${String(r.pass).padStart(3)} check  ${(r.ms / 1000).toFixed(1)}s`);
+    r.bad.forEach((l) => console.log(`        ${l}`));
+  }
+};
+
+let server;
+try {
+  await runGroup("unit (logic thuần)", UNIT);
+  if (!args.has("--unit")) {
+    if (!process.env.NEXT_PUBLIC_SUPABASE_URL) { console.error("\nThiếu biến môi trường: chạy bằng `pnpm test` (đã nạp .env.local)."); process.exit(1); }
+    await runGroup("DB / R2 thật", DB);
+    if (args.has("--build")) { console.log("\n… pnpm build"); if (spawnSync("pnpm", ["build"], { stdio: "inherit" }).status !== 0) process.exit(1); }
+    if (!(await open())) {
+      console.log(`\n… bật next start ở :${PORT}`);
+      server = spawn("pnpm", ["start", "-p", String(PORT)], { stdio: "ignore" });
+      for (let i = 0; i < 40 && !(await open()); i++) await new Promise((r) => setTimeout(r, 500));
+      if (!(await open())) { console.error("Không bật được server (đã `pnpm build` chưa?)"); process.exit(1); }
+    }
+    await runGroup("app (cần server)", APP);
+  }
+} finally {
+  server?.kill();
+}
+const failed = results.filter((r) => r.code !== 0);
+const checks = results.reduce((n, r) => n + r.pass, 0);
+console.log(`\n${failed.length ? `${failed.length} FAIL: ${failed.map((r) => r.name).join(", ")}` : "ALL PASS"} — ${results.length} file test, ${checks} check`);
+process.exit(failed.length ? 1 : 0);

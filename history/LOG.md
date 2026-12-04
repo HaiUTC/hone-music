@@ -234,3 +234,76 @@
 - Xoá `src/app/(app)/dev/` và `components/dev-demo-queue.tsx`; `/dev/player` giờ 404. Lint + build + test-pages + test-guard pass.
 
 - Tắt badge dev của Next.js (góc dưới trái): `devIndicators: false` trong `next.config.ts` (lỗi compile/runtime vẫn hiện). Cần restart `next dev` để áp dụng.
+
+## F1 Admin: khung + Users (2026-12-04)
+- Đã đẩy lên GitHub `HaiUTC/hone-music` (main). Plan admin viết lại thành F1–F4 (`plans/admin-plan.md`).
+- `/admin` nằm trong layout app, tab Users · Artists · Tracks · Playlists (3 tab sau chưa có). Guard 3 lớp: `proxy.ts` (đã có), layout `/admin` (`Gate` + `requireAdmin()`), mỗi Server Action gọi `requireAdmin()`.
+- Users: bảng tên / email / ngày tạo / role; đổi role (không tự đổi mình), xoá user qua `auth.admin.deleteUser` (cascade profile, playlist của họ; không tự xoá mình). Menu avatar có link "Admin" cho admin.
+- Chưa có tài khoản admin nào trong DB → cần chạy SQL một lần (xem plan). Chưa làm "khoá tài khoản" (chỉ đổi role + xoá).
+- Test: `scripts/test-admin-users.mjs` 13/13 (gọi Server Action thật qua header `Next-Action`, lấy id từ `server-reference-manifest.json`). Lint + tsc + build sạch.
+
+## Nghiên cứu streaming + lyric (2026-12-04)
+- `plans/audio-streaming-plan.md` thêm mục "Kết quả tìm hiểu": R2 `r2.dev` hỗ trợ Range (206) nhưng không cache, TTFB ~300 ms; presigned PUT phải ký `cache-control` + `content-type` (`signableHeaders`) mới ép được (thiếu / sai → 403, đã thử). Chốt đề xuất: không encode, chỉ nhận mp3 / m4a ≤ 15 MB (m4a phải faststart); Custom Domain trước deploy; prefetch ở H.
+- Lyric: chốt dùng LRCLIB (demo). Lấy ngay trong form upload bài của admin, tìm theo tên bài, chọn kết quả; ưu tiên Synced > Plain > tự upload. Suno chỉ có chữ tĩnh. Đã đo `search` LRCLIB: tối đa 20 kết quả, nhiều bài trùng tên → cần bước chọn. Ghi ở `plans/lyrics-plan.md`.
+
+## F2 Admin: Artists (2026-12-04)
+- `/admin/artists`: bảng (ảnh tròn, tên → trang nghệ sĩ, số bài, bio), nút New artist, Edit (modal), Delete (xác nhận 2 bước). Xoá nghệ sĩ còn bài → chặn, báo "Delete its N songs first"; xoá được thì xoá luôn ảnh trên R2. Đổi / gỡ ảnh cũng xoá file cũ.
+- Id nghệ sĩ mới do client sinh (`crypto.randomUUID()`) để ảnh upload vào `artists/<id>/<uuid>.webp` trước khi lưu; `createArtist` / `updateArtist` kiểm tra key đúng thư mục.
+- Gộp upload ảnh thành `infra/upload-image.ts` (cắt vuông + WebP + xin URL + PUT); modal playlist dùng chung. `/api/upload-url` nhận `playlistId` (thành viên) hoặc `artistId` (admin).
+- `presignUpload` giờ **ký** `content-type` + `cache-control: public, max-age=31536000, immutable` (theo `audio-streaming-plan.md`) → mọi ảnh upload mới đều cache vĩnh viễn; PUT thiếu header → 403. Ảnh bìa playlist đã upload từ trước vẫn chưa có header này (không ảnh hưởng chức năng).
+- Test: `test-admin-artists` 22/22 (R2 thật + Server Action thật), `test-artist-input` 5/5, `test-cover-upload` 12/12, `test-cover-flow` thêm 2 check (cache-control), `test-guard` cập nhật (admin /admin → /admin/users). Lint + tsc + build sạch.
+
+## Sửa lỗi sau F2 (2026-12-04)
+- Alex báo lỗi khi upload ảnh nghệ sĩ: (1) **CORS** — URL upload giờ ký `cache-control` nên trình duyệt gửi preflight xin header này, bucket chỉ cho `content-type` → 403. Ảnh hưởng cả ảnh bìa playlist. Test Node không đi qua CORS nên không bắt được; `test-r2` đã sửa để preflight đúng 2 header (hiện FAIL cho tới khi bucket được cập nhật). Cần Alex thêm `cache-control` vào AllowedHeaders ở Cloudflare (token app: AccessDenied khi đọc CORS). (2) Lỗi Next "uncached data outside Suspense" ở `/admin/artists`: Suspense ở layout cha không đủ khi điều hướng phía client → đặt `<Suspense>` ngay trong page cho cả `/admin/users` và `/admin/artists`.
+
+## F2: xoá nghệ sĩ kèm toàn bộ bài (2026-12-04)
+- Alex chọn hướng 2: Delete nghệ sĩ còn bài → hộp xác nhận (`getArtistDeleteImpact`: số bài, số playlist chứa các bài đó, số like; đọc bằng service role vì RLS chỉ cho xem like của mình) → **Delete everything** gọi `deleteArtist(id, { withSongs: true })`. Không có cờ vẫn chặn như cũ.
+- Xoá bài trước, DB tự gỡ khỏi `playlist_tracks` + `likes` (cascade; playlist của user vẫn còn), rồi xoá file R2 chỉ khi key nằm đúng `tracks/<trackId>/…` (`use-cases/track-keys.ts`; link ngoài như SoundHelix và file ở thư mục khác bị bỏ qua, có test decoy). Không atomic: nếu xoá nghệ sĩ lỗi sau khi bài đã xoá thì bài đã mất (hiếm, chấp nhận cho demo).
+- Test: `test-admin-artists` thêm 12 check (impact, quyền, thiếu cờ, cascade, R2, decoy), `test-track-keys` 4/4. Lint + tsc + build sạch.
+
+## Thông báo (toast) cho admin (2026-12-04)
+- Alex yêu cầu hiện notification sau khi thêm / xoá nghệ sĩ. Toast cũ (`useToast`) là state cục bộ nên biến mất khi modal đóng / hàng bị xoá → thêm toast **toàn cục**: `stores/toast-store.ts` (`toast("…")`, tự tắt sau 2,5 s, toast mới thay cái cũ) + `<Toaster />` trong layout `(app)`.
+- Thông báo: "Artist added", "Artist saved", "Deleted {tên}" / "Deleted {tên} and N songs", lỗi từ server; trang Users: "{tên} is now admin|user", "Deleted {tên}". Các nơi khác vẫn dùng `useToast` cũ.
+- Test: `test-toast-store` 5/5; lint + tsc + build sạch; `test-admin-users`, `test-admin-artists`, `test-guard` vẫn pass.
+
+## F3 Admin: Tracks + lyric (2026-12-04)
+- `/admin/tracks`: bảng nhạc admin (ảnh, tên, nghệ sĩ, độ dài, Synced / Plain / —), lọc theo nghệ sĩ, New song / Edit / Delete (2 bước), toast. Modal: ảnh bìa, tên, nghệ sĩ, file nhạc (độ dài tự đọc, tên tự điền theo file), lyric. Bài Suno không sửa / xoá được ở đây.
+- Upload nhạc: chỉ mp3 / m4a theo đuôi file, ≤ 15 MB, m4a phải faststart (`use-cases/m4a.ts` đọc các atom đầu file, từ chối nếu `moov` sau `mdat`); không encode lại (lý do ở `audio-streaming-plan.md`). Key `tracks/<trackId>/<uuid>.<ext>` — uuid mới mỗi lần vì file cache immutable. `/api/upload-url` nhận thêm `trackId` + `kind` (`audio` | `cover`), chỉ admin. Thay / xoá bài → xoá file cũ trên R2 (chỉ trong `tracks/<id>/`).
+- Lyric (theo `lyrics-plan.md`): migration `0004_track_lyrics.sql` (`lyrics`, `lyrics_source`, check ≤ 50 KB và nguồn đi kèm lyric). `/api/lyrics/search` (admin) gọi LRCLIB `search?track_name=…&artist_name=…`, xếp Synced trước Plain, rồi đúng nghệ sĩ, rồi thời lượng gần nhất, trả ≤ 20 kết quả gọn (bỏ `lyricsfile`…). Form: Find lyrics → chọn Use; hoặc dán / upload `.lrc` `.txt`. Panel hiển thị lyric ở player chưa làm.
+- Ô chọn nghệ sĩ: thay `<select>` bằng `SearchSelect` (popover + ô tìm, tìm không phân biệt hoa thường / dấu, ↑↓ Enter Esc; Esc chỉ đóng popover, không đóng modal). `use-cases/filter-options.ts`.
+- Test: `test-admin-tracks` 40 check (R2 + LRCLIB thật), `test-track-upload` 19, `test-m4a` 9, `test-lyrics` 13, `test-filter-options` 7. Hai check lỏng (luôn đúng do `||`) đã sửa thành kiểm tra thật. Lint + tsc + build sạch.
+- Biết nhưng chưa xử lý: admin có thể gửi lại một audio key cũ của chính bài đó (đã bị xoá khỏi R2) — chỉ admin tin cậy làm được; file mồ côi khi huỷ modal sau khi đã upload.
+- `SearchSelect` hiện ảnh tròn của nghệ sĩ (36 px trong danh sách, 24 px ở nút đang chọn; chưa có ảnh → icon người). Option có `image` (kể cả null) thì hiện ảnh, không có thì như cũ. Trang `/admin/tracks` lấy thêm `image_key`.
+- Trang `/admin/tracks` phát nhạc được: rê chuột vào ảnh bìa hiện nút Play / Pause (bài đang phát: tên màu xanh + icon Pause luôn hiện); bấm = phát cả danh sách đang hiển thị (đã lọc theo nghệ sĩ) bắt đầu từ bài đó, dùng chung player toàn cục (thanh player, queue, nhớ bài đang nghe). Trang lấy thêm `audio_key` → `src`.
+- `/admin/tracks`: cả dòng bài là vùng bấm (con trỏ pointer, nền sáng nhẹ khi rê chuột): bấm = phát, bài đang phát thì tạm dừng / tiếp tục. Ô Edit / Delete (và modal nằm trong ô đó) chặn nổi bọt nên không kích hoạt phát; nút play trên ảnh cũng chặn để không phát hai lần. Ảnh bìa 48 px, tên bài font thường, icon play / pause trắng chỉ hiện khi rê chuột vào dòng.
+- Upload mp3: từ chối file có thẻ **ID3v2** > 512 KB (thường do ảnh bìa nhúng, làm bài bắt đầu stream chậm) và báo kích thước + cách xử lý. `use-cases/mp3.ts` đọc 10 byte đầu (syncsafe size, footer v2.4); kiểm tra ở `uploadAudio` trước khi xin URL. Test: `test-mp3` 9 check.
+
+## F4 Admin: Playlist featured (2026-12-04)
+- Giải thích với Alex: featured = playlist admin chọn hiện cho mọi user ở Home (+ "Discovered on" ở trang nghệ sĩ, Featuring ở search, home khách). Trước đây chỉ bật được bằng SQL.
+- Chốt với Alex: (1) chỉ playlist **public** mới featured được vì featured thì ai cũng xem được kể cả khi private; (2) chủ chuyển về private thì featured tự tắt; (3) thẻ featured có ảnh = **ảnh nghệ sĩ của bài đầu tiên** (Alex), không có thì ảnh bìa riêng.
+- Migration `0005_featured_public.sql`: dọn featured+private cũ, `check (not is_featured or is_public)`, `guard_playlist_update` tự đặt `is_featured = false` khi `is_public = false` (cho mọi người gọi). `test-rls`: bước admin bật featured phải làm playlist public trước.
+- `/admin/playlists`: bảng playlist (featured lên đầu): ảnh, tên (link), chủ, số bài, Public/Private, công tắc Featured (khoá + tooltip khi private); toast. `setFeatured` kiểm tra public ở server trước, DB chặn lần nữa.
+- Ảnh thẻ: `use-cases/featured-cover.ts` (`featuredImageKey`, thuần, `test-featured-cover` 7) dùng chung cho `listFeaturedPlaylists` (Home) và `list-guest-home.ts` (home khách; sửa file của Alex đúng một truy vấn + một dòng ảnh). Truy vấn nhúng đúng 1 bài đầu (order `added_at`, limit 1 theo referencedTable).
+- Test tích hợp `test-admin-playlists` đã viết (DB constraint + trigger, quyền, trang, ảnh Home + khách) nhưng chưa chạy vì chờ migration.
+- Lỗi Alex gặp ở `/admin/playlists`: "Could not embed because more than one relationship was found for 'playlists' and 'profiles'" — `playlists` nối tới `profiles` được hai đường (`owner_id` và qua `playlist_members`). Sửa: `profiles!owner_id(display_name)`.
+- Test chạy sau khi Alex chạy `0005`: `test-admin-playlists` pass (17). Sửa các test cũ cho khớp quy tắc mới: probe migration trong test mới sai (trigger lặng lẽ giữ `is_featured = false` nên update không lỗi) → đọc lại giá trị; `test-rls` (thành viên bật featured trên playlist private giờ không lỗi mà không có tác dụng; trên public vẫn bị RLS chặn) và `test-pages` (playlist featured phải public). Toàn bộ `test-admin-*`, `test-guard`, `test-pages`, `test-rls` pass; lint + tsc + build sạch.
+
+## Admin hiển thị là "Hone" (2026-12-04)
+- Alex: playlist của admin → ẩn tên admin, thay bằng logo + tên "Hone" (ở trang chi tiết playlist). Làm ở tầng DB cho nhất quán: migration `0006_hone_identity.sql` đổi view `public_profiles` (admin → `display_name = 'Hone'`, `avatar_key = null`, thêm cột `is_hone` ở cuối) và hàm `playlist_invite_preview` (owner_name = 'Hone'). Mọi nơi đọc tên chủ / thành viên / chủ bài Suno đều qua view này nên tự đổi: header playlist, sidebar, tìm kiếm, trang mời, trang `/user/<admin>`.
+- UI: `LogoMark` (tách từ `Logo`), `Avatar` có prop `hone` (logo thay chữ cái), `PlaylistHeader` nhận `hone` từ `get-playlist-page`, `ProfileView` hiện logo lớn cho trang user của admin. Trang admin (`/admin/*`) đọc bảng `profiles` nên vẫn thấy tên thật.
+- Hệ quả: admin cũng thấy tên mình là "Hone" ở Liked Songs / sidebar (cùng view). Admin là thành viên của playlist của người khác cũng hiện "Hone".
+- `test-hone-identity` đã viết (view, hàm mời, trang playlist / user / tìm kiếm, không lộ tên thật, admin vẫn thấy tên thật ở /admin) — chưa chạy vì chờ migration.
+
+## Phần H bắt đầu (2026-12-04)
+- `0006_hone_identity.sql` đã chạy; `test-hone-identity` pass 13/13 (sửa 2 regex quá cứng trong test, code không đổi; 2 check admin lỗi một lần rồi không tái hiện — theo dõi).
+- Alex: bỏ qua phần G (Suno) để sau, sang H.
+- Chrome extension chưa kết nối (`list_connected_browsers` = []) → chưa xem / đo được giao diện thật.
+- H1: `preload="auto"` cho `<audio>`. Prefetch bài kế **chưa làm**: R2 có `Vary: Origin` (đã đo) nên fetch-CORS không làm ấm cache của `<audio>`; cách đúng là 2 thẻ audio luân phiên, rủi ro cao cho lõi player mà không đo được → hoãn (ghi ở polish-plan).
+- H2: `scripts/test-all.mjs` + `pnpm test` / `pnpm test:unit`: 28 file / 443 check, ALL PASS (build + RLS + R2 + app). README cập nhật (migration 0001→0006, cách chạy test).
+
+## Deploy Vercel (2026-12-04)
+- Alex chọn Vercel thay Cloudflare Workers (so sánh: native Next 16, không lo bundle 3 MB). `vercel link` → project `hone-music` tự nối GitHub; đẩy 9 biến môi trường (Production, `NEXT_PUBLIC_SITE_URL=https://music.honetrade.com`); `vercel deploy --prod` OK.
+- Test trên https://hone-music.vercel.app: guard, pages, cover-flow, hone-identity ALL PASS. admin-users / admin-playlists fail vì test lấy ID Server Action từ `.next` local — đã kiểm chứng nguyên nhân (manifest local), không chạy lại được trên Vercel.
+- Domain `music.honetrade.com` thêm vào project; chờ Alex thêm DNS (A 76.76.21.21, DNS only), Supabase URL config, R2 CORS.
+- Lưu ý: deploy này lấy từ thư mục local (nhiều thay đổi chưa commit); GitHub vẫn ở commit 76f8599. Push `main` sau này sẽ tự deploy lại.
+

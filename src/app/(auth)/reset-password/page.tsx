@@ -1,6 +1,5 @@
-import AuthForm from "@/components/auth-form";
-import { resetPassword } from "../actions";
+import AuthView from "@/components/auth-view";
 
 export default function Reset() {
-  return <AuthForm title="Set a new password" submit="Update password" action={resetPassword} email={false} />;
+  return <AuthView initial="reset" />;
 }

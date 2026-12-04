@@ -8,7 +8,7 @@ type Props = {
   description: string | null;
   isPublic: boolean;
   cover: string | null;
-  members: { id: string; name: string; avatar: string | null }[];
+  members: { id: string; name: string; avatar: string | null; hone?: boolean }[];
   songs: number;
   inviteCode: string | null;
 };
@@ -25,7 +25,7 @@ export default function PlaylistHeader({ name, description, isPublic, cover, mem
         <div className="flex items-center gap-2 text-sm">
           {inviteCode && <InviteButton code={inviteCode} className="flex size-8 items-center justify-center rounded-full bg-black/30 text-muted hover:text-white"><Plus size={16} weight="bold" /></InviteButton>}
           <span className="flex -space-x-2">
-            {members.slice(0, 3).map((m) => <span key={m.id} className="rounded-full ring-2 ring-[#4a4a4a]"><Avatar src={m.avatar} name={m.name} size={24} /></span>)}
+            {members.slice(0, 3).map((m) => <span key={m.id} className="rounded-full ring-2 ring-[#4a4a4a]"><Avatar src={m.avatar} name={m.name} size={24} hone={m.hone} /></span>)}
           </span>
           <span className="font-bold">{first?.name}{rest.length > 0 && ` and ${rest.length} more`}</span>
           <span className="text-muted">• {songs} {songs === 1 ? "song" : "songs"}</span>

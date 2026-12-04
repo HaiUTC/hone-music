@@ -133,8 +133,13 @@ try {
   check("collab: thành viên đổi được tên + mô tả", bRename.data?.length === 1 && bRename.data[0].name === "renamed by member", JSON.stringify(bRename.error));
   const bVis = await B.c.from("playlists").update({ is_public: false }).eq("id", cp.id).select();
   check("collab: thành viên đổi được public/private", bVis.data?.length === 1 && bVis.data[0].is_public === false, JSON.stringify(bVis.error));
+  // playlist đang private (vừa đổi ở trên): từ 0005 trigger lặng lẽ giữ featured = false → không lỗi nhưng cũng không có tác dụng
+  await B.c.from("playlists").update({ is_featured: true }).eq("id", cp.id);
+  check("collab: thành viên không bật được is_featured trên playlist private (không có tác dụng)", (await svc.from("playlists").select("is_featured").eq("id", cp.id).single()).data.is_featured === false);
+  await svc.from("playlists").update({ is_public: true }).eq("id", cp.id);
   const bFeat = await B.c.from("playlists").update({ is_featured: true }).eq("id", cp.id);
-  check("collab: thành viên vẫn không bật is_featured", !!bFeat.error);
+  check("collab: thành viên vẫn không bật is_featured khi playlist public (RLS chặn)", !!bFeat.error);
+  await svc.from("playlists").update({ is_public: false }).eq("id", cp.id);
   const bSteal = await B.c.from("playlists").update({ owner_id: B.id }).eq("id", cp.id);
   const { data: own } = await svc.from("playlists").select("owner_id").eq("id", cp.id).single();
   check("collab: thành viên không tự chiếm quyền chủ", !!bSteal.error && own.owner_id === A.id, JSON.stringify(bSteal.error));
@@ -163,6 +168,7 @@ try {
   const adm = await B.c.from("artists").insert({ name: `RLS admin ${tag}` }).select().single();
   if (adm.data) ids.artist2 = adm.data.id;
   check("admin tạo được artist", !!adm.data, JSON.stringify(adm.error));
+  await svc.from("playlists").update({ is_public: true }).eq("id", pl.id); // 0005: chỉ playlist public mới featured được
   const admFeat = await B.c.from("playlists").update({ is_featured: true }).eq("id", pl.id);
   check("admin bật is_featured", !admFeat.error, JSON.stringify(admFeat.error));
   const admAll = await B.c.from("profiles").select("id");

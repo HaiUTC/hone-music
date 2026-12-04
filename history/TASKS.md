@@ -1,7 +1,7 @@
 # TASKS — Spotify-clone (budget 30h)
 
 Mỗi phần có: **Thông tin** (link tới file plan riêng) và **Task** (checkbox). Khi làm: `[ ]` chưa làm · `[~]` đang làm · `[x]` xong (ghi cách verify ở LOG.md).
-Tiến độ (rà soát 2026-12-03): A–E xong (trừ deploy Cloudflare); còn F (Admin), G (Suno), H (hoàn thiện) + các mục nợ cuối file.
+Tiến độ (2026-12-04): A–E xong (trừ deploy Cloudflare); F xong (F1–F4, chờ Alex thử F4); còn G (Suno), H (hoàn thiện); còn G (Suno), H (hoàn thiện) + các mục nợ cuối file.
 
 ---
 
@@ -11,7 +11,7 @@ Tiến độ (rà soát 2026-12-03): A–E xong (trừ deploy Cloudflare); còn 
 - [x] Dựng cấu trúc clean (domain / use-cases / infra / app)
 - [x] Env và Supabase client (server + browser)
 - [x] R2 client (presigned upload/get)
-- [ ] Deploy khung rỗng lên Cloudflare (chờ chốt cách deploy + đăng nhập Cloudflare)
+- [x] Deploy lên **Vercel** (đổi từ Cloudflare, 2026-12-04): https://hone-music.vercel.app đã chạy; domain `music.honetrade.com` đã gắn, **chờ Alex thêm DNS** + Supabase / R2 CORS (xem H3)
 
 ## B. Database (2h)
 **Thông tin:** [plans/database-plan.md](plans/database-plan.md)
@@ -39,6 +39,7 @@ Tiến độ (rà soát 2026-12-03): A–E xong (trừ deploy Cloudflare); còn 
 - [x] Search — `/search` (top result, Featuring, chip lọc) + popover gợi ý ở header, chỉ tìm khi Enter, Recent searches (IndexedDB, tối đa 20) — Alex xác nhận "done"
 - [x] Thanh player ẩn khi chưa có bài; **nhớ bài đang nghe + thời điểm** (IndexedDB, mỗi tài khoản một bản) — `test-playback-state` 17/17; Alex xác nhận OK
 - [ ] Còn mở (làm sau nếu còn giờ): Queue panel, Recently played (trang), chip "Profiles" ở search, panel "Now playing" bên phải
+- [ ] Panel lyric chạy theo nhạc (nút micro ở player; đọc LRC) — [plans/lyrics-plan.md](plans/lyrics-plan.md); nhập lyric ở form upload bài (F3)
 - [x] Dọn: đã xoá `/dev/player` + `dev-demo-queue.tsx`
 
 ## E. Playlist (3h → thực tế ~6h vì thêm playlist cộng tác)
@@ -56,11 +57,13 @@ Tiến độ (rà soát 2026-12-03): A–E xong (trừ deploy Cloudflare); còn 
 
 ## F. Admin (7h)
 **Thông tin:** [plans/admin-plan.md](plans/admin-plan.md)
-- [ ] Quản lý user
-- [ ] Quản lý nghệ sĩ (tạo, sửa, xoá)
-- [ ] Quản lý nhạc theo nghệ sĩ (thêm, sửa, xoá)
-- [ ] Upload nhạc + ảnh bìa lên R2
-- [ ] Playlist featured cho Home (admin bật `is_featured`)
+- [x] F1: khung `/admin` + guard + Quản lý user (đổi role, xoá) — `test-admin-users` 13/13; chờ Alex thử bằng tài khoản admin
+- [x] F2: Quản lý nghệ sĩ (tạo, sửa, xoá, ảnh lên R2) — xoá nghệ sĩ còn bài: hộp xác nhận (số bài / playlist / like) rồi xoá cả bài + file R2; `test-admin-artists` 34 check; Alex đã thử tạo / xoá
+- [x] F3: Quản lý nhạc (thêm, sửa, xoá; lọc theo nghệ sĩ) + upload mp3/m4a (≤ 15 MB, m4a phải faststart) + ảnh bìa lên R2 + Find lyrics (LRCLIB; Synced > Plain > tự nhập) + ô chọn nghệ sĩ dạng popover có tìm kiếm — `test-admin-tracks` 40 check; migration `0004` đã chạy; chờ Alex thử bằng file thật
+- [x] F4: Playlist featured cho Home — `/admin/playlists` + công tắc (chỉ playlist public; chủ chuyển private thì tự gỡ), ảnh thẻ = ảnh nghệ sĩ bài đầu tiên (Home + khách); migration `0005` đã chạy; `test-admin-playlists` 17 check; chờ Alex thử
+
+## Hone identity (Alex yêu cầu 2026-12-04)
+- [~] Playlist của admin hiện logo + tên "Hone" thay avatar + tên admin (trang chi tiết playlist, trang /user/<admin>, sidebar, tìm kiếm, trang mời) — code + build sạch; **chờ Alex chạy `0006_hone_identity.sql`** rồi chạy `test-hone-identity`
 
 ## G. Suno AI (4h)
 **Thông tin:** [plans/suno-plan.md](plans/suno-plan.md)
@@ -70,16 +73,19 @@ Tiến độ (rà soát 2026-12-03): A–E xong (trừ deploy Cloudflare); còn 
 - [ ] Hiện bài AI trong thư viện user + công tắc private/public
 
 ## H. Hoàn thiện (3h)
-**Thông tin:** [plans/polish-plan.md](plans/polish-plan.md)
-- [ ] Đánh bóng UI cho giống Spotify
-- [ ] Tối ưu tốc độ
-- [ ] Test các luồng chính
-- [ ] Deploy production
+**Thông tin:** [plans/polish-plan.md](plans/polish-plan.md) (bắt đầu 2026-12-04; phần G Suno để sau)
+- [~] H1 Tốc độ phát nhạc: `preload="auto"` xong; Custom Domain R2 chờ Alex; prefetch bài kế chưa làm (lý do ở plan)
+- [x] H2 Test các luồng chính: `pnpm test` (28 file, 443 check, ALL PASS); còn thử tay của Alex
+- [~] H3 Deploy Vercel: bản production chạy ở hone-music.vercel.app; còn DNS `music` (A 76.76.21.21), Supabase Site URL + Redirect URLs, origin trong CORS R2, chọn region hàm gần Supabase
+- [ ] H4 Đánh bóng UI cho giống Spotify (cần Alex chỉ ra chỗ lệch)
+- [ ] H5 Dọn nợ kỹ thuật
 
 ---
 
 ## Nợ / việc còn mở (rà soát 2026-12-03)
-- Deploy Cloudflare (A): chưa làm. Khi deploy: thêm origin `music.honetrade.com` vào CORS bucket R2 + đổi `pub-*.r2.dev` sang Custom Domain; cập nhật `NEXT_PUBLIC_SITE_URL` + Redirect URLs trong Supabase.
+- **CORS R2 (chặn upload ảnh, cần Alex làm ở dashboard):** thêm `cache-control` vào AllowedHeaders của bucket (hiện chỉ có `content-type`). Xong chạy `node --env-file=.env.local scripts/test-r2.mjs` phải PASS cả 4. Token R2 của app không có quyền sửa CORS.
+- Sau khi gắn domain: thêm origin `https://music.honetrade.com` (và `https://hone-music.vercel.app` nếu dùng) vào CORS bucket R2; đổi `pub-*.r2.dev` sang Custom Domain; Supabase Site URL + Redirect URLs.
+- Vercel chỉ có biến môi trường ở Production (preview của nhánh khác sẽ không chạy được); Hobby plan chỉ cho phi thương mại.
 - `~/package.json` (+ lockfile) bị ghi đè nhầm ở thư mục home — Next còn cảnh báo "ignored pnpm-lock.yaml in /Users/thanhhai"; Alex chọn "để sau".
 - Auth: DMARC cho Resend (mail vào Spam) — Alex tự làm ở Cloudflare DNS.
 - Đăng ký tài khoản mới chưa giữ `next` (người được mời đăng ký xong phải mở lại link mời).

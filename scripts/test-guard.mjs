@@ -20,7 +20,10 @@ try {
   check("đăng nhập password", !error, error?.message);
   const cookie = Object.entries(jar).map(([k, v]) => `${k}=${v}`).join("; ");
 
-  let r = await get("/"); check("chưa đăng nhập: / → /login", r.status === 307 && loc(r) === "/login", r.status);
+  let r = await get("/"); let t = await r.text();
+  check("chưa đăng nhập: / hiện home của khách (không redirect)", r.status === 200 && t.includes("Preview of Hone"), r.status);
+  r = await get("/welcome"); check("/welcome không vào trực tiếp được → /", r.status === 307 && loc(r) === "/");
+  r = await get("/search"); check("chưa đăng nhập: /search → /login", loc(r) === "/login");
   r = await get("/admin"); check("chưa đăng nhập: /admin → /login", loc(r) === "/login");
   r = await get("/login"); check("chưa đăng nhập: /login mở được", r.status === 200);
   r = await get("/forgot-password"); check("/forgot-password mở được", r.status === 200);
@@ -30,7 +33,9 @@ try {
   r = await get("/login", cookie); check("đã đăng nhập: /login → /", loc(r) === "/");
   r = await get("/admin", cookie); check("user thường: /admin → /", loc(r) === "/");
   await svc.from("profiles").update({ role: "admin" }).eq("id", u.user.id);
-  r = await get("/admin", cookie); check("admin: /admin vào được (404 vì chưa có trang)", r.status === 404, `${r.status} ${loc(r)}`);
+  r = await get("/admin", cookie); const adminHtml = await r.text();
+  check("admin: /admin vào được (trang chuyển tới /admin/users)", r.status === 200 && adminHtml.includes("/admin/users"), `${r.status} ${loc(r)}`);
+  r = await get("/admin/users", cookie); check("admin: /admin/users mở được", r.status === 200, r.status);
   r = await get("/auth/callback?code=bad"); check("callback code sai → /login", loc(r) === "/login");
 } finally {
   await svc.auth.admin.deleteUser(u.user.id);

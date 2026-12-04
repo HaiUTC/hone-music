@@ -4,10 +4,11 @@ import AppHeader from "@/components/app-header";
 import LikesLoader from "@/components/likes-loader";
 import PlayerBar from "@/components/player-bar";
 import Sidebar from "@/components/sidebar";
+import Toaster from "@/components/toaster";
 
 export default function AppLayout({ children }: { children: React.ReactNode }) {
   return (
-    <div className="flex h-dvh flex-col">
+    <div className="flex h-dvh flex-col overflow-hidden">
       <LikesLoader />
       <AppHeader />
       <div className="flex min-h-0 flex-1 gap-2 px-2 pb-2">
@@ -16,6 +17,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
         <Suspense><AddPanel /></Suspense>
       </div>
       <PlayerBar />
+      <Toaster />
     </div>
   );
 }

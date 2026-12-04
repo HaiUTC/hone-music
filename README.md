@@ -11,18 +11,18 @@ cp .env.example .env.local   # điền khoá Supabase + R2
 pnpm dev           # http://localhost:3000
 ```
 
-Chạy lần lượt các file trong `supabase/migrations/` (0001 → 0003) rồi (tuỳ chọn) `supabase/seed.sql` trong Supabase SQL Editor.
+Chạy lần lượt các file trong `supabase/migrations/` (0001 → 0006) rồi (tuỳ chọn) `supabase/seed.sql` trong Supabase SQL Editor.
 
 ## Kiểm tra
 
 ```bash
 pnpm lint && pnpm build
-node --env-file=.env.local scripts/test-rls.mjs      # RLS / trigger trên Supabase thật (tự dọn dữ liệu)
-node --env-file=.env.local scripts/test-r2.mjs       # presign → PUT → đọc công khai → CORS
-pnpm start -p 3100 &                                  # rồi chạy test-pages / test-guard / test-cover-flow
+pnpm test:unit    # logic thuần (không cần mạng / .env.local), vài giây
+pnpm test         # + Supabase / R2 thật + test trên app (tự bật `next start` :3100, cần đã `pnpm build`)
+node --env-file=.env.local scripts/test-all.mjs --build   # build rồi chạy tất cả
 ```
 
-Các script `scripts/test-*.mjs` còn lại là test logic thuần (chạy bằng `node scripts/<tên>.mjs`, Node ≥ 22.18).
+Test tích hợp tạo dữ liệu tạm rồi tự dọn. `test-auth-signup` (gửi mail thật qua Resend sandbox) chỉ chạy khi thêm `--with-auth`. Từng file chạy riêng được: `node --env-file=.env.local scripts/test-<tên>.mjs` (Node ≥ 22.18).
 
 ## Cấu trúc
 

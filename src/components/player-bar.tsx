@@ -79,7 +79,7 @@ export default function PlayerBar() {
 
   return (
     <footer className="grid h-[72px] grid-cols-[1fr_2fr_1fr] items-center gap-4 px-4">
-      <audio ref={audio} onTimeUpdate={(e) => setTime(e.currentTarget.currentTime)} onLoadedMetadata={(e) => onLoaded(e.currentTarget)} onEnded={onEnded} />
+      <audio ref={audio} preload="auto" onTimeUpdate={(e) => setTime(e.currentTarget.currentTime)} onLoadedMetadata={(e) => onLoaded(e.currentTarget)} onEnded={onEnded} />
 
       <div className="flex min-w-0 items-center gap-3">
         {track && (

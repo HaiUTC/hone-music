@@ -9,6 +9,7 @@ const base = process.env.BASE ?? "http://localhost:3100";
 const svc = createClient(url, key, { auth: { persistSession: false } });
 const r2 = new S3Client({ region: "auto", endpoint: `https://${R2_ACCOUNT_ID}.r2.cloudflarestorage.com`, credentials: { accessKeyId: R2_ACCESS_KEY_ID, secretAccessKey: R2_SECRET_ACCESS_KEY } });
 const tag = Date.now();
+const CC = "public, max-age=31536000, immutable";
 let fails = 0;
 const check = (n, ok, x = "") => (ok || fails++, console.log(`${ok ? "PASS" : "FAIL"}  ${n}${ok ? "" : "  " + x}`));
 // PNG 1x1
@@ -39,11 +40,14 @@ try {
   r = await post(ca, req); const up = await r.json();
   check("chủ xin URL upload → 200 + key đúng thư mục playlist", r.status === 200 && up.key?.startsWith(`covers/playlists/${pl.id}/`) && !!up.uploadUrl, JSON.stringify(up));
   ids.keys.push(up.key);
-  const bad = await fetch(up.uploadUrl, { method: "PUT", headers: { "content-type": "image/png" }, body: Buffer.concat([png, Buffer.alloc(50)]) });
+  const bad = await fetch(up.uploadUrl, { method: "PUT", headers: { "content-type": "image/png", "cache-control": CC }, body: Buffer.concat([png, Buffer.alloc(50)]) });
   check("upload file to hơn dung lượng đã khai → R2 từ chối", !bad.ok, bad.status);
-  const put = await fetch(up.uploadUrl, { method: "PUT", headers: { "content-type": "image/png" }, body: png });
+  const put = await fetch(up.uploadUrl, { method: "PUT", headers: { "content-type": "image/png", "cache-control": CC }, body: png });
   check("PUT ảnh lên R2 qua URL cấp phát", put.ok, `${put.status} ${await put.text()}`);
+  const noCc = await fetch(up.uploadUrl, { method: "PUT", headers: { "content-type": "image/png" }, body: png });
+  check("PUT thiếu cache-control → R2 từ chối (header đã được ký)", noCc.status === 403, noCc.status);
   const got = await fetch(`${R2_PUBLIC_URL}/${up.key}`);
+  check("file có Cache-Control immutable", got.headers.get("cache-control") === CC, got.headers.get("cache-control"));
   check("ảnh đọc được qua URL công khai, đúng loại", got.ok && got.headers.get("content-type") === "image/png" && Buffer.from(await got.arrayBuffer()).equals(png), got.status);
 
   // gán cover_key rồi xem trang playlist + sidebar có ảnh

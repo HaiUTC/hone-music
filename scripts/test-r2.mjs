@@ -15,9 +15,9 @@ try {
   check("PUT bằng presigned URL", put.ok, `${put.status} ${(await put.text()).slice(0, 120)}`);
   const got = await fetch(`${pub}/${key}`);
   check("đọc qua R2_PUBLIC_URL", got.ok && (await got.text()) === "hone-r2-test", `${got.status} (bật Public access / custom domain cho bucket?)`);
-  const pre = await fetch(url, { method: "OPTIONS", headers: { origin: site, "access-control-request-method": "PUT", "access-control-request-headers": "content-type" } });
+  const pre = await fetch(url, { method: "OPTIONS", headers: { origin: site, "access-control-request-method": "PUT", "access-control-request-headers": "content-type,cache-control" } });
   const allow = pre.headers.get("access-control-allow-origin");
-  check(`CORS cho phép PUT từ ${site}`, pre.ok && (allow === site || allow === "*"), `${pre.status} allow-origin=${allow}`);
+  check(`CORS cho phép PUT từ ${site} với header content-type + cache-control (giống client upload)`, pre.ok && (allow === site || allow === "*"), `${pre.status} allow-origin=${allow}`);
 } catch (e) {
   fails++; console.error("ERROR", e.message);
 } finally {

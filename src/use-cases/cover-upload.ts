@@ -13,6 +13,15 @@ export function parseCoverUpload(contentType: unknown, size: unknown): { error: 
 
 export const coverKeyFor = (playlistId: string, ext: string) => `covers/playlists/${playlistId}/${crypto.randomUUID()}.${ext}`;
 
+const keyIn = (prefix: string, key: unknown) =>
+  typeof key === "string" && key.startsWith(prefix) && /^[0-9a-f-]{36}\.(jpg|png|webp)$/.test(key.slice(prefix.length));
+
 /** Chỉ nhận key do mình cấp cho đúng playlist này (chặn trỏ cover_key sang file khác). */
-export const isCoverKey = (playlistId: string, key: unknown) =>
-  typeof key === "string" && key.startsWith(`covers/playlists/${playlistId}/`) && /^[0-9a-f-]{36}\.(jpg|png|webp)$/.test(key.slice(`covers/playlists/${playlistId}/`.length));
+export const isCoverKey = (playlistId: string, key: unknown) => keyIn(`covers/playlists/${playlistId}/`, key);
+
+/** Ảnh nghệ sĩ (admin): `artists/<artistId>/<uuid>.<ext>`. */
+export const artistImageKeyFor = (artistId: string, ext: string) => `artists/${artistId}/${crypto.randomUUID()}.${ext}`;
+export const isArtistImageKey = (artistId: string, key: unknown) => keyIn(`artists/${artistId}/`, key);
+
+/** File upload không bao giờ đổi (key có uuid) → cache vĩnh viễn. Được KÝ vào presigned URL: client phải gửi đúng header này. */
+export const UPLOAD_CACHE_CONTROL = "public, max-age=31536000, immutable";

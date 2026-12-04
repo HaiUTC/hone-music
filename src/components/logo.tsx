@@ -1,12 +1,10 @@
 import Link from "next/link";
-import { MusicNotes } from "@phosphor-icons/react/dist/ssr";
+import LogoMark from "@/components/logo-mark";
 
 export default function Logo() {
   return (
     <Link href="/" className="flex items-center gap-2 text-xl font-bold">
-      <span className="flex size-8 items-center justify-center rounded-full bg-brand text-black">
-        <MusicNotes weight="fill" size={18} />
-      </span>
+      <LogoMark />
       Hone
     </Link>
   );

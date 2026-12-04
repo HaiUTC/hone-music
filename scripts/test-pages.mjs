@@ -28,10 +28,10 @@ try {
     { title: `Second ${tag}`, artist_id: art.id, audio_key: mp3, duration: 61, source: "manual", is_public: true },
   ]).select();
   // playlist admin chia sẻ (featured) và playlist public thường, cùng chứa bài của nghệ sĩ
-  const { data: feat } = await svc.from("playlists").insert({ owner_id: B.id, name: `Featured ${tag}`, is_featured: true }).select().single();
+  const { data: feat } = await svc.from("playlists").insert({ owner_id: B.id, name: `Featured ${tag}`, is_public: true, is_featured: true }).select().single();
   const { data: plain } = await svc.from("playlists").insert({ owner_id: B.id, name: `Plain ${tag}`, is_public: true }).select().single();
   await svc.from("playlist_tracks").insert([{ playlist_id: feat.id, track_id: t1.id }, { playlist_id: plain.id, track_id: t1.id }]);
-  await svc.from("playlists").insert({ owner_id: B.id, name: `NoArtist ${tag}`, is_featured: true });
+  await svc.from("playlists").insert({ owner_id: B.id, name: `NoArtist ${tag}`, is_public: true, is_featured: true });
   const { data: sunos } = await svc.from("tracks").insert([
     { title: `Pub ${tag}`, owner_id: B.id, audio_key: mp3, duration: 10, source: "suno", is_public: true },
     { title: `Priv ${tag}`, owner_id: B.id, audio_key: mp3, duration: 10, source: "suno", is_public: false },

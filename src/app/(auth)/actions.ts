@@ -53,5 +53,5 @@ export async function signInWithGoogle(f: FormData) {
 
 export async function signOut() {
   await (await supabaseServer()).auth.signOut();
-  redirect("/login");
+  redirect("/"); // chưa đăng nhập → proxy hiện home của khách
 }
