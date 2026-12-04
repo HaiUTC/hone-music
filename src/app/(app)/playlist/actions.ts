@@ -12,7 +12,7 @@ import { parsePlaylistInput, type PlaylistInput } from "@/use-cases/playlist-inp
 export async function createPlaylist() {
   const sb = await supabaseServer();
   const { data: { user } } = await sb.auth.getUser();
-  if (!user) redirect("/login");
+  if (!user) redirect("/?auth=login");
   const { count } = await sb.from("playlists").select("id", { count: "exact", head: true }).eq("owner_id", user.id);
   const { data, error } = await sb.from("playlists").insert({ owner_id: user.id, name: `My Playlist #${(count ?? 0) + 1}` }).select("id").single();
   if (error) throw new Error(error.message);

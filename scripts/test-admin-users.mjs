@@ -41,7 +41,7 @@ try {
   let r = await page(admin.cookie), h = await r.text();
   check("admin: /admin/users 200, thấy email các user + dropdown role", r.status === 200 && h.includes(user.email) && h.includes(victim.email) && h.includes("(you)"), r.status);
   r = await page(user.cookie); check("user thường: /admin/users → redirect về /", r.status === 307 && new URL(r.headers.get("location"), base).pathname === "/");
-  r = await fetch(`${base}/admin/users`, { redirect: "manual" }); check("chưa đăng nhập → /login", new URL(r.headers.get("location") ?? "/", base).pathname === "/login");
+  r = await fetch(`${base}/admin/users`, { redirect: "manual" }); check("chưa đăng nhập → trang chủ + modal đăng nhập", (() => { const u = new URL(r.headers.get("location") ?? "/", base); return u.pathname + u.search; })() === "/?auth=login&next=%2Fadmin%2Fusers");
   h = await (await fetch(`${base}/`, { headers: { cookie: admin.cookie } })).text();
   check("menu avatar: admin thấy link Admin", h.includes('href="/admin/users"'));
   h = await (await fetch(`${base}/`, { headers: { cookie: user.cookie } })).text();

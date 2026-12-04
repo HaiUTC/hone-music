@@ -29,7 +29,7 @@ try {
   check("id không tồn tại → null", r.status === 200 && r.body === null);
   r = await get("not-a-uuid"); check("id sai định dạng → null", r.status === 200 && r.body === null);
   r = await get("1' or '1'='1"); check("chuỗi tiêm lệnh → null, không lỗi", r.status === 200 && r.body === null);
-  r = await get(withBio.id, ""); check("chưa đăng nhập → chuyển tới /login", r.status === 307 && (r.loc ?? "").includes("/login"), `${r.status} ${r.loc}`);
+  r = await get(withBio.id, ""); check("chưa đăng nhập → chuyển tới modal đăng nhập", r.status === 307 && (r.loc ?? "").includes("auth=login"), `${r.status} ${r.loc}`);
 } catch (e) {
   fails++; console.log(`FAIL  lỗi không mong đợi: ${e?.message ?? e}`);
 } finally {

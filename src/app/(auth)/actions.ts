@@ -47,7 +47,7 @@ export async function signInWithGoogle(f: FormData) {
       queryParams: { prompt: "select_account" }, // luôn hiện hộp chọn tài khoản Google, không tự vào bằng tài khoản đăng nhập trước đó
     },
   });
-  if (error || !data.url) redirect("/login");
+  if (error || !data.url) redirect("/?auth=login");
   redirect(data.url);
 }
 

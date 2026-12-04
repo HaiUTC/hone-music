@@ -15,5 +15,5 @@ export async function GET(req: NextRequest) {
       return NextResponse.redirect(origin + next);
     }
   }
-  return NextResponse.redirect(`${origin}/login`);
+  return NextResponse.redirect(`${origin}/?auth=login`);
 }

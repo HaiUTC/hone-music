@@ -1,6 +1,6 @@
 "use client";
 
-import { createContext, useContext, useState } from "react";
+import { createContext, useCallback, useContext, useState } from "react";
 import { MagnifyingGlass, House, Plus, X } from "@phosphor-icons/react/dist/ssr";
 import AuthView, { type AuthMode } from "@/components/auth-view";
 import Logo from "@/components/logo";
@@ -16,7 +16,7 @@ const card = "rounded-lg bg-elevated p-5";
 /** Khung app cho khách: header (Sign up / Log in), thư viện trống, banner "Preview" thay thanh player. */
 export default function GuestShell({ children }: { children: React.ReactNode }) {
   const [auth, setAuth] = useState<{ mode: AuthMode; next: string } | null>(null);
-  const open: Open = (mode = "login", next = "/") => setAuth({ mode, next });
+  const open: Open = useCallback((mode = "login", next = "/") => setAuth({ mode, next }), []);
   return (
     <GuestAuth value={open}>
       <div className="flex h-dvh flex-col overflow-hidden">

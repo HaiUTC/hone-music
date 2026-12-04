@@ -27,6 +27,7 @@ Tiến độ (2026-12-04): A–E xong (trừ deploy Cloudflare); F xong (F1–F4
 - [x] Đăng nhập Google (Alex đã thử: OK)
 - [x] Quên mật khẩu + SMTP Resend (email có gửi nhưng vào Spam; xem LOG)
 - [x] Guard route (user / admin) — `scripts/test-guard.mjs` 12/12 pass
+- [x] Bỏ trang `/login` và `/signup` (2026-12-04, Alex): đăng nhập / đăng ký chỉ còn là modal. Khách vào trang cần đăng nhập → về `/` với modal tự mở (`/?auth=login&next=…`); link cũ `/login`, `/signup` chỉ còn là chuyển hướng. `/forgot-password` cũng đã bỏ (link cũ → `/?auth=forgot`, modal ở chế độ quên mật khẩu); `/reset-password` và `/auth/*` vẫn là trang (đích của link trong email). Alex thử: mở link mời bằng cửa sổ ẩn danh
 - [x] **Bug (đã sửa):** Google không hiện hộp chọn tài khoản → thêm `prompt=select_account`; `test-auth-signup` xác nhận Supabase chuyển tham số này sang accounts.google.com. **Alex bấm thử lại bằng trình duyệt thật.**
 - [x] **Chốt (đã kiểm tra):** Confirm email đang BẬT (email mới không đăng nhập được khi chưa xác nhận); đăng ký lại bằng email đã có tài khoản không báo lỗi (không lộ email), không tạo tài khoản trùng, mật khẩu của người đăng ký lại không vào được tài khoản cũ, chủ tài khoản vẫn đăng nhập bình thường (`test-auth-signup` 9/9). Việc Google và mật khẩu cùng email gộp 1 user là hành vi mặc định của Supabase khi cả hai email đã xác minh — chưa tự chạy được (cần Google thật), Alex thử: đăng ký email rồi Continue with Google cùng email, xem có cùng 1 tài khoản.
 

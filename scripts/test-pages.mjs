@@ -138,11 +138,10 @@ try {
   [s, h] = await page(`/invite/00000000-0000-0000-0000-00000000dead`, cookie); check("invite: mã không tồn tại → báo không hợp lệ", h.includes("isn&#x27;t valid") || h.includes("isn't valid"));
   [s, h] = await page(`/invite/not-a-uuid`, cookie); check("invite: mã sai định dạng → báo không hợp lệ", h.includes("isn&#x27;t valid") || h.includes("isn't valid"));
   { const r = await fetch(`${base}/invite/${privCode}`, { redirect: "manual" });
-    check("invite: chưa đăng nhập → /login?next=<link mời>", r.status === 307 && r.headers.get("location")?.endsWith(`/login?next=${encodeURIComponent(`/invite/${privCode}`)}`), r.headers.get("location")); }
-  [s, h] = await page(`/login?next=${encodeURIComponent(`/invite/${privCode}`)}`, "");
-  check("login: giữ next trong form (đăng nhập + Google)", (h.match(new RegExp(`name="next" value="/invite/${privCode}"`, "g")) ?? []).length === 2, s);
-  [s, h] = await page(`/login?next=//evil.com`, "");
-  check("login: next ngoài site bị bỏ (về /)", (h.match(/name="next" value="([^"]*)"/g) ?? []).every((m) => m === 'name="next" value="/"') && h.includes('name="next"'));
+    check("invite: chưa đăng nhập → trang chủ + modal đăng nhập, nhớ link mời", r.status === 307 && r.headers.get("location")?.endsWith(`/?auth=login&next=${encodeURIComponent(`/invite/${privCode}`)}`), r.headers.get("location")); }
+  const prop = (t, k, v) => new RegExp(`\\\\?"${k}\\\\?":\\\\?"${v}\\\\?"`).test(t);
+  [s, h] = await page(`/?auth=login&next=${encodeURIComponent(`/invite/${privCode}`)}`, "");
+  check("modal đăng nhập tự mở và giữ next = link mời (đăng nhập + Google dùng chung next)", s === 200 && prop(h, "mode", "login") && prop(h, "next", `/invite/${privCode}`), s);
 
   [s, h] = await page(`/playlist/00000000-0000-0000-0000-00000000dead`, cookie); check("playlist không tồn tại → not-found", notFound(h));
 

@@ -349,3 +349,14 @@
 - Nhóm icon bên phải player: `gap-2` → `gap-4` (bằng nhóm nút giữa).
 - `test-guard` thêm check: CSS đã build có quy tắc trên. Chưa xem bằng mắt (test chỉ chứng minh quy tắc có trong CSS, không phải trình duyệt đã áp dụng).
 
+## Bỏ trang /login và /signup (2026-12-04)
+- Alex: đã có modal thay thế → bỏ hai trang. Nhưng modal chỉ có ở home khách (GuestShell) trong khi `/login` còn là đích của: proxy (khách vào trang cần đăng nhập, vd. link mời), nút Log in ở `/auth/verified`, callback lỗi, Google lỗi, `joinPlaylist` khi chưa đăng nhập. Nên thay bằng cơ chế "về trang chủ + mở modal":
+  - `authPath(mode, next)` (safe-next.ts) → `/?auth=login|signup[&next=…]`, `next` luôn qua `safeNext`; `loginPath` = `authPath("login", …)`.
+  - `proxy.ts`: khách vào route cần đăng nhập → `authPath("login", path+search)`; `/login`, `/signup` cũ → chuyển hướng (khách → modal giữ `next`, đã đăng nhập → `/`); rewrite `/` → `/welcome` giữ query. Bỏ `AUTH_ONLY`.
+  - `welcome/page.tsx` đọc `?auth` (trong `<Suspense>` riêng) → `AutoOpenAuth` (client) gọi `useGuestAuth()` rồi `history.replaceState` dọn URL về `/`; `GuestShell.open` thành `useCallback` để effect chỉ chạy một lần.
+  - Đã đổi: `auth/callback` (lỗi → `/?auth=login`), `signInWithGoogle` lỗi, `playlist/actions`, `auth-done` (nút Log in).
+- Xoá `(auth)/login` + `(auth)/signup`. Giữ `/forgot-password` (modal cũng có chế độ forgot nên trang này có thể bỏ nếu Alex muốn), `/reset-password`, `/auth/*`.
+- Test cập nhật (guard, pages, admin-users, artist-info, tracks-by-ids, safe-next): redirect đích là `/?auth=login&next=…`; thêm check: link cũ chuyển hướng + giữ next, modal tự mở với đúng mode / next (đọc từ dữ liệu RSC), next độc hại bị bỏ, `auth` lạ không mở modal. `pnpm test`: 35 file / 527 check ALL PASS.
+- **Chưa kiểm chứng bằng trình duyệt**: việc modal thật sự bật lên sau hydrate và URL được dọn (test chỉ thấy props trong HTML).
+- Alex: bỏ luôn `/forgot-password`. `authPath` nhận thêm mode `"forgot"`; proxy ánh xạ `/login|/signup|/forgot-password` → modal tương ứng (`OLD_AUTH_PAGES`); `welcome` nhận `?auth=forgot`. `PUBLIC` của proxy chỉ còn `/auth/`. Test guard: link cũ → `/?auth=forgot`, modal mở ở chế độ forgot, đã đăng nhập → `/`.
+

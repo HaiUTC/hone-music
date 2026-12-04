@@ -49,7 +49,7 @@ try {
   r = await get(["not-a-uuid", "1; drop table tracks"], me.cookie);
   check("ids rác → [] (không lỗi)", r.status === 200 && r.body.length === 0);
   r = await get([a]);
-  check("chưa đăng nhập → chuyển tới /login", r.status === 307 && (r.loc ?? "").includes("/login"), `${r.status} ${r.loc}`);
+  check("chưa đăng nhập → chuyển tới modal đăng nhập", r.status === 307 && (r.loc ?? "").includes("auth=login"), `${r.status} ${r.loc}`);
 } catch (e) {
   fails++; console.log(`FAIL  lỗi không mong đợi: ${e?.message ?? e}`);
 } finally {
