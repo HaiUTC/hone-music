@@ -7,7 +7,7 @@ export default function ArtistAbout({ name, image, bio }: Props) {
     <section className="px-6 pt-6">
       <h2 className="mb-4 text-2xl font-bold">About</h2>
       <div
-        className="relative flex h-[360px] items-end overflow-hidden rounded-lg bg-elevated bg-cover bg-center"
+        className="relative flex h-[432px] items-end overflow-hidden rounded-lg bg-elevated bg-cover bg-center"
         style={image ? { backgroundImage: `url(${image})` } : undefined}
         role="img" aria-label={name}
       >

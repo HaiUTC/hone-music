@@ -22,7 +22,7 @@ pnpm test         # + Supabase / R2 thật + test trên app (tự bật `next st
 node --env-file=.env.local scripts/test-all.mjs --build   # build rồi chạy tất cả
 ```
 
-Test tích hợp tạo dữ liệu tạm rồi tự dọn. `test-auth-signup` (gửi mail thật qua Resend sandbox) chỉ chạy khi thêm `--with-auth`. Từng file chạy riêng được: `node --env-file=.env.local scripts/test-<tên>.mjs` (Node ≥ 22.18).
+Test tích hợp tạo dữ liệu tạm rồi tự dọn — nhưng DB là DB thật đang dùng, nên chỉ chạy khi cần và đọc `CLAUDE.md` (quy tắc không để rác). `test-auth-signup` (gửi mail thật qua Resend sandbox) chỉ chạy khi thêm `--with-auth`. Từng file chạy riêng được: `node --env-file=.env.local scripts/test-<tên>.mjs` (Node ≥ 22.18).
 
 ## Cấu trúc
 
