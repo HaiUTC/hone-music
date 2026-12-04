@@ -10,8 +10,8 @@ const args = new Set(process.argv.slice(2));
 const PORT = Number(process.env.PORT ?? 3100);
 const BASE = process.env.BASE ?? `http://localhost:${PORT}`;
 
-const UNIT = ["add-panel-store", "artist-input", "cover-image", "cover-upload", "featured-cover", "filter-options", "likes-store", "lyrics", "m4a", "mp3", "playback-state", "player-store", "playlist-input", "recent-searches", "safe-next", "toast-store", "track-upload"];
-const DB = ["rls", "save-track", "r2", ...(args.has("--with-auth") ? ["auth-signup"] : [])]; // Supabase / R2 thật, không cần server
+const UNIT = ["add-panel-store", "artist-input", "cover-image", "cover-upload", "featured-cover", "filter-options", "likes-store", "lyrics", "m4a", "mp3", "parse-lrc", "playback-state", "player-store", "playlist-input", "recent-searches", "safe-next", "toast-store", "track-upload"];
+const DB = ["rls", "save-track", "lyrics-read", "r2", ...(args.has("--with-auth") ? ["auth-signup"] : [])]; // Supabase / R2 thật, không cần server
 const APP = ["guard", "pages", "cover-flow", "admin-users", "admin-artists", "admin-tracks", "admin-playlists", "hone-identity"]; // cần app đang chạy
 
 const open = () => new Promise((ok) => { const s = createConnection(PORT, "127.0.0.1"); s.on("connect", () => { s.destroy(); ok(true); }); s.on("error", () => ok(false)); });
@@ -21,7 +21,11 @@ const run = (name) => new Promise((ok) => {
   p.stdout.on("data", (d) => out.push(d)); p.stderr.on("data", (d) => out.push(d));
   p.on("close", (code) => {
     const text = Buffer.concat(out).toString();
-    ok({ name, code, ms: Date.now() - t0, pass: (text.match(/^PASS/gm) ?? []).length, bad: text.split("\n").filter((l) => /^(FAIL|ERROR|Chưa chạy migration)/.test(l)) });
+    const pass = (text.match(/^PASS/gm) ?? []).length;
+    const bad = text.split("\n").filter((l) => /^(FAIL|ERROR|Chưa chạy migration)/.test(l));
+    // thoát 0 mà không check nào chạy = lỗi bị nuốt (vd. process.exit trong finally) → coi là FAIL
+    if (code === 0 && pass === 0) bad.push("FAIL  không có check nào chạy (lỗi bị nuốt?)");
+    ok({ name, code: code === 0 && pass === 0 ? 1 : code, ms: Date.now() - t0, pass, bad });
   });
 });
 

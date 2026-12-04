@@ -307,3 +307,9 @@
 - Domain `music.honetrade.com` thêm vào project; chờ Alex thêm DNS (A 76.76.21.21, DNS only), Supabase URL config, R2 CORS.
 - Lưu ý: deploy này lấy từ thư mục local (nhiều thay đổi chưa commit); GitHub vẫn ở commit 76f8599. Push `main` sau này sẽ tự deploy lại.
 
+## Panel lyric (2026-12-04)
+- Làm theo lyrics-plan: `parse-lrc.ts` + `clock-store` + `lyrics-panel-store` + `lyrics-panel.tsx` + nút micro ở `player-bar` (thời điểm phát chuyển từ state cục bộ sang `clock-store`, hàm tua đăng ký qua store).
+- Test: `test-parse-lrc` 17 check (parse, offset, enhanced, activeLine, clock store), `test-lyrics-read` 6 check (user thường đọc lyric bằng anon key + RLS đúng câu truy vấn của panel). `pnpm test` đầy đủ: 30 file / 466 check ALL PASS.
+- **Phát hiện lỗi test**: `process.exit` trong `finally` nuốt exception, test lỗi vẫn in "ALL PASS" với 0 check (gặp khi viết `test-lyrics-read`: thiếu `is_public` cho bài manual). Đã bắt lỗi trong test mới; `test-all.mjs` nay coi "thoát 0 mà 0 check" là FAIL. Các test cũ vẫn có mẫu `finally { process.exit }` nhưng đều chạy ra số check đúng (443 → 466).
+- Chưa xem được giao diện thật (Chrome extension chưa kết nối): cần Alex mở bài có lyric synced để duyệt cách hiển thị / cuộn / tua.
+

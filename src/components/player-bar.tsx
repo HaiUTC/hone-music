@@ -2,11 +2,14 @@
 
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
-import { Pause, Play, Repeat, RepeatOnce, Shuffle, SkipBack, SkipForward, SpeakerHigh, SpeakerLow, SpeakerX } from "@phosphor-icons/react/dist/ssr";
+import { MicrophoneStage, Pause, Play, Repeat, RepeatOnce, Shuffle, SkipBack, SkipForward, SpeakerHigh, SpeakerLow, SpeakerX } from "@phosphor-icons/react/dist/ssr";
 import Cover from "@/components/cover";
 import LikeButton from "@/components/like-button";
 import Slider from "@/components/slider";
 import { usePlaybackPersistence } from "@/hooks/use-playback-persistence";
+import { useAddPanel } from "@/stores/add-panel-store";
+import { useClock } from "@/stores/clock-store";
+import { useLyricsPanel } from "@/stores/lyrics-panel-store";
 import { usePlayer } from "@/stores/player-store";
 import { addPlayed } from "@/stores/recently-played";
 
@@ -17,7 +20,9 @@ export default function PlayerBar() {
   const { queue, index, playing, volume, shuffle, repeat, toggle, next, prev, setVolume, toggleShuffle, cycleRepeat } = usePlayer();
   const track = queue[index];
   const audio = useRef<HTMLAudioElement>(null);
-  const [time, setTime] = useState(0);
+  const time = useClock((s) => s.time);
+  const setTime = useClock((s) => s.setTime);
+  const lyricsOpen = useLyricsPanel((s) => s.open);
   const [dur, setDur] = useState(0);
   const consumePendingSeek = usePlaybackPersistence(audio); // lưu / khôi phục bài đang nghe (IndexedDB)
 
@@ -28,7 +33,7 @@ export default function PlayerBar() {
     a.src = track.src;
     setTime(0);
     if (usePlayer.getState().playing) a.play().catch(() => usePlayer.getState().pause());
-  }, [index, track]);
+  }, [index, track, setTime]);
 
   useEffect(() => {
     const a = audio.current;
@@ -38,6 +43,15 @@ export default function PlayerBar() {
   }, [playing, track]);
 
   useEffect(() => { if (audio.current) audio.current.volume = volume; }, [volume]);
+
+  // panel lyric tua qua store (không giữ thẻ <audio>)
+  useEffect(() => {
+    useClock.getState().setSeek((t) => { if (audio.current) audio.current.currentTime = t; setTime(t); });
+    return () => useClock.getState().setSeek(null);
+  }, [setTime]);
+
+  // hai panel bên phải không mở cùng lúc
+  const toggleLyrics = () => { useAddPanel.getState().close(); useLyricsPanel.getState().toggle(); };
 
   // ghi nhận bài vừa phát vào "recently played" (dùng cho panel Add to playlist)
   useEffect(() => { if (track && playing) void addPlayed(track); }, [track, playing]);
@@ -115,6 +129,7 @@ export default function PlayerBar() {
       </div>
 
       <div className="flex items-center justify-end gap-2">
+        <button aria-label="Lyrics" aria-pressed={lyricsOpen} onClick={toggleLyrics} className={`${btn} ${on(lyricsOpen)}`}><MicrophoneStage size={20} /></button>
         <button aria-label="Mute" onClick={() => setVolume(volume === 0 ? 1 : 0)} className={btn}><VolumeIcon size={20} /></button>
         <Slider label="Volume" value={volume} max={1} className="w-24" onChange={setVolume} />
       </div>

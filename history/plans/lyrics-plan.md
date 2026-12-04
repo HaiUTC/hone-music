@@ -23,10 +23,14 @@
 - Module thuần `use-cases/parse-lrc.ts` (+ `scripts/test-parse-lrc.mjs`): đọc LRC → `{ time, text }[]`, và `activeLine(lines, t)`.
 - Giới hạn: UTF-8, ≤ 50 KB.
 
-## Hiển thị (làm sau F, thuộc D/H)
-- Nút micro ở thanh player → panel lyric. Dòng sáng = dòng cuối có `time ≤ currentTime`, cuộn mượt, bấm dòng để tua. Chữ tĩnh thì hiện nguyên văn.
-- Cần đưa `time` (hiện chỉ ở `player-bar`) vào store dùng chung.
-- Cuối panel: "Lyrics: LRCLIB" khi nguồn là LRCLIB.
+## Hiển thị — đã làm 2026-12-04
+- Nút micro (`MicrophoneStage`) ở góc phải thanh player → `components/lyrics-panel.tsx` (cột phải 22rem, giống panel Add; mở panel này thì đóng panel kia).
+- Tải lyric **khi mở panel** bằng client trình duyệt (`tracks.lyrics, lyrics_source`, RLS của `tracks`), không nhét lyric vào danh sách bài (tránh phình RSC payload, tối đa 50 KB/bài).
+- `use-cases/parse-lrc.ts`: `parseLyrics` (synced / chữ thường; nhiều mốc / dòng, `[offset:]`, bỏ thẻ `[ti:]`, bỏ thẻ enhanced `<mm:ss.xx>` nhưng giữ lời), `activeLine` (tìm nhị phân). Dòng chỉ có mốc hiện "♪".
+- `stores/clock-store.ts` (thời điểm đang phát + hàm tua do player đăng ký) và `stores/lyrics-panel-store.ts`. Player vẫn giữ thẻ `<audio>`; panel chỉ đọc store.
+- Dòng sáng = trắng, dòng đã qua mờ 40%, dòng sắp tới mờ 60%; tự cuộn dòng đang hát ra giữa; người dùng tự cuộn (wheel / chạm) thì tạm dừng tự cuộn 3 s; bấm dòng → tua tới mốc.
+- Cuối panel: "Lyrics from LRCLIB" / "Lyrics from Suno" (nguồn manual không ghi).
+- Chưa làm: chế độ lyric toàn màn hình (kiểu Spotify nền màu), karaoke theo từng từ.
 
 ## Suno (phần G)
 - Kết quả Suno chỉ có chữ lời, không có mốc → lưu thành chữ tĩnh, `lyrics_source = 'suno'`.

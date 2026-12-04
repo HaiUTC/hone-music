@@ -39,7 +39,7 @@ Tiến độ (2026-12-04): A–E xong (trừ deploy Cloudflare); F xong (F1–F4
 - [x] Search — `/search` (top result, Featuring, chip lọc) + popover gợi ý ở header, chỉ tìm khi Enter, Recent searches (IndexedDB, tối đa 20) — Alex xác nhận "done"
 - [x] Thanh player ẩn khi chưa có bài; **nhớ bài đang nghe + thời điểm** (IndexedDB, mỗi tài khoản một bản) — `test-playback-state` 17/17; Alex xác nhận OK
 - [ ] Còn mở (làm sau nếu còn giờ): Queue panel, Recently played (trang), chip "Profiles" ở search, panel "Now playing" bên phải
-- [ ] Panel lyric chạy theo nhạc (nút micro ở player; đọc LRC) — [plans/lyrics-plan.md](plans/lyrics-plan.md); nhập lyric ở form upload bài (F3)
+- [x] Panel lyric chạy theo nhạc (nút micro ở player; đọc LRC; dòng đang hát sáng + tự cuộn; bấm dòng để tua; chữ thường hiện nguyên văn) — [plans/lyrics-plan.md](plans/lyrics-plan.md); `test-parse-lrc` 17 + `test-lyrics-read` 6; **chờ Alex xem bằng mắt** (mình chưa mở được giao diện thật)
 - [x] Dọn: đã xoá `/dev/player` + `dev-demo-queue.tsx`
 
 ## E. Playlist (3h → thực tế ~6h vì thêm playlist cộng tác)
