@@ -9,7 +9,7 @@ import { useDismiss } from "@/hooks/use-dismiss";
 import { uploadAudio } from "@/infra/upload-audio";
 import { uploadImage } from "@/infra/upload-image";
 import { isSyncedLyrics, pickLyrics, type LyricsHit } from "@/use-cases/lyrics";
-import { AUDIO_ACCEPT, LYRICS_MAX_CHARS } from "@/use-cases/track-upload";
+import { AUDIO_ACCEPT, LYRICS_MAX_CHARS, plainText } from "@/use-cases/track-upload";
 import { toast } from "@/stores/toast-store";
 
 export type TrackForm = {
@@ -48,7 +48,7 @@ export default function TrackModal({ track, artists, defaultArtist = "", onClose
   const chooseAudio = (f?: File) => f && run("audio", async () => {
     const { key, duration } = await uploadAudio(f, id, audio?.key);
     setAudio({ key, duration, name: f.name });
-    if (!title.trim()) setTitle(f.name.replace(/\.[^.]+$/, ""));
+    if (!title.trim()) setTitle(plainText(f.name.replace(/\.[^.]+$/, "")));
     if (audioInput.current) audioInput.current.value = "";
   });
   const choosePhoto = (f?: File) => f && run("cover", async () => {
@@ -58,7 +58,7 @@ export default function TrackModal({ track, artists, defaultArtist = "", onClose
   });
 
   const findLyrics = () => run("lyrics", async () => {
-    const q = new URLSearchParams({ title: title.trim(), artist: artists.find((a) => a.id === artistId)?.name ?? "", duration: String(audio?.duration ?? "") });
+    const q = new URLSearchParams({ title: plainText(title), artist: plainText(artists.find((a) => a.id === artistId)?.name ?? ""), duration: String(audio?.duration ?? "") });
     const r = await fetch(`/api/lyrics/search?${q}`);
     const data = await r.json();
     if (!r.ok) throw new Error(data.error ?? "Couldn't search for lyrics");
@@ -102,7 +102,7 @@ export default function TrackModal({ track, artists, defaultArtist = "", onClose
             {photo.preview && busy !== "cover" && <button type="button" onClick={() => setPhoto({ key: null, preview: null })} className="mt-2 w-full text-center text-xs text-muted hover:text-white hover:underline">Remove cover</button>}
           </div>
           <div className="flex flex-col gap-3">
-            <input aria-label="Title" value={title} maxLength={150} autoFocus placeholder="Song title" onChange={(e) => setTitle(e.target.value)} className={field} />
+            <input aria-label="Title" value={title} maxLength={150} autoFocus placeholder="Song title" onChange={(e) => setTitle(e.target.value)} onBlur={() => setTitle(plainText(title))} className={field} />
             <SearchSelect ariaLabel="Artist" placeholder="Choose an artist…" value={artistId} onChange={setArtistId} options={artists.map((a) => ({ id: a.id, label: a.name, image: a.image }))} />
             <div className="flex items-center gap-3 rounded bg-white/10 px-3 py-2.5 text-sm">
               <MusicNotesSimple size={20} className="shrink-0 text-muted" />

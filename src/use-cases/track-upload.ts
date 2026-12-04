@@ -1,5 +1,14 @@
 /** Upload + dữ liệu bài hát của admin. Thuần logic (không đụng mạng / DB). */
 
+const SMALL_CAPS: Record<string, string> = { "ᴀ": "a", "ʙ": "b", "ᴄ": "c", "ᴅ": "d", "ᴇ": "e", "ꜰ": "f", "ɢ": "g", "ʜ": "h", "ɪ": "i", "ᴊ": "j", "ᴋ": "k", "ʟ": "l", "ᴍ": "m", "ɴ": "n", "ᴏ": "o", "ᴘ": "p", "ʀ": "r", "ꜱ": "s", "ᴛ": "t", "ᴜ": "u", "ᴠ": "v", "ᴡ": "w", "ʏ": "y", "ᴢ": "z" };
+const SMALL_CAPS_RE = new RegExp(`[${Object.keys(SMALL_CAPS).join("")}]`, "g");
+
+/**
+ * Đưa chữ "font lạ" (chữ đậm / nghiêng / thảo 𝗕𝗼𝗹𝗱 𝓢𝓬𝓻𝓲𝓹𝓽, ＦＵＬＬＷＩＤＴＨ, Ⓒⓘⓡⓒⓛⓔⓓ, small caps ᴄᴀʀᴀᴍᴇʟ) về chữ thường, gộp dấu tiếng Việt về dạng dựng sẵn,
+ * rồi gọn khoảng trắng. Thực chất đó là ký tự Unicode khác nên LRCLIB không khớp; NFKC đổi về ký tự gốc.
+ */
+export const plainText = (s: string) => s.normalize("NFKC").replace(SMALL_CAPS_RE, (c) => SMALL_CAPS[c]).replace(/\s+/g, " ").trim();
+
 export const AUDIO_MAX_BYTES = 15 * 1024 * 1024;
 const AUDIO_EXT: Record<string, string> = { "audio/mpeg": "mp3", "audio/mp4": "m4a" };
 export const AUDIO_ACCEPT = ".mp3,.m4a,audio/mpeg,audio/mp4";
@@ -49,7 +58,7 @@ export type TrackChanges = {
 
 /** Kiểm tra + chuẩn hoá dữ liệu bài. `isNew`: bắt buộc có file nhạc. Key phải do mình cấp cho đúng bài này. */
 export function parseTrackInput(trackId: string, i: TrackInput, isNew: boolean): { error: string } | { value: TrackChanges } {
-  const title = i.title.trim();
+  const title = plainText(i.title);
   if (!title) return { error: "Title is required" };
   if (title.length > 150) return { error: "Title is too long (max 150 characters)" };
   if (typeof i.artistId !== "string" || !UUID.test(i.artistId)) return { error: "Choose an artist" };

@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { rankLyrics, toHit } from "@/use-cases/lyrics";
 import { requireAdmin } from "@/use-cases/require-admin";
+import { plainText } from "@/use-cases/track-upload";
 
 /**
  * Tìm lyric ở LRCLIB theo tên bài (kèm nghệ sĩ nếu có) cho form upload nhạc của admin.
@@ -9,9 +10,9 @@ import { requireAdmin } from "@/use-cases/require-admin";
 export async function GET(req: NextRequest) {
   if (!(await requireAdmin())) return NextResponse.json({ error: "Admins only" }, { status: 403 });
   const q = req.nextUrl.searchParams;
-  const title = q.get("title")?.trim().slice(0, 150);
+  const title = plainText(q.get("title") ?? "").slice(0, 150);
   if (!title) return NextResponse.json({ error: "Enter a title first" }, { status: 400 });
-  const artist = q.get("artist")?.trim().slice(0, 100) || undefined;
+  const artist = plainText(q.get("artist") ?? "").slice(0, 100) || undefined;
   const duration = Number(q.get("duration")) || undefined;
 
   const url = new URL("https://lrclib.net/api/search");

@@ -1,9 +1,19 @@
 // Chạy: node scripts/test-track-upload.mjs (Node >= 22.18)
-import { audioKeyFor, AUDIO_MAX_BYTES, isTrackAudioKey, isTrackCoverKey, ownTrackKeys, parseAudioUpload, parseTrackInput, trackCoverKeyFor } from "../src/use-cases/track-upload.ts";
+import { plainText, audioKeyFor, AUDIO_MAX_BYTES, isTrackAudioKey, isTrackCoverKey, ownTrackKeys, parseAudioUpload, parseTrackInput, trackCoverKeyFor } from "../src/use-cases/track-upload.ts";
 
 let fails = 0;
 const check = (n, ok, x = "") => (ok || fails++, console.log(`${ok ? "PASS" : "FAIL"}  ${n}${ok ? "" : "  " + x}`));
 const id = "11111111-1111-1111-1111-111111111111", other = "22222222-2222-2222-2222-222222222222", art = "33333333-3333-3333-3333-333333333333";
+
+// plainText: font lạ → chữ thường
+check("plainText: chữ đậm / nghiêng / thảo / sans", ["𝐒𝐨𝐧𝐠 𝐍𝐚𝐦𝐞", "𝓢𝓸𝓷𝓰 𝓝𝓪𝓶𝓮", "𝗦𝗼𝗻𝗴 𝗡𝗮𝗺𝗲", "𝘚𝘰𝘯𝘨 𝘕𝘢𝘮𝘦", "𝕊𝕠𝕟𝕘 ℕ𝕒𝕞𝕖", "𝚂𝚘𝚗𝚐 𝙽𝚊𝚖𝚎"].every((s) => plainText(s) === "Song Name"));
+check("plainText: fullwidth, chữ trong vòng tròn", plainText("ＦＵＬＬ ｓｏｎｇ") === "FULL song" && plainText("Ⓒⓘⓡⓒⓛⓔⓓ") === "Circled");
+check("plainText: small caps → chữ thường", plainText("ᴄᴀʀᴀᴍᴇʟ ᴅᴀɴꜱᴇ") === "caramel danse");
+check("plainText: chữ đậm có dấu tiếng Việt gộp về dạng dựng sẵn", plainText("𝐓𝐡𝐢\u0301𝐜𝐡") === "Thích" && plainText("𝐌𝐮̛𝐨̛𝐧𝐠") === "Mương");
+check("plainText: tiếng Việt NFD → NFC, giữ nguyên chữ thường", plainText("Mùa mưa ấy".normalize("NFD")) === "Mùa mưa ấy" && plainText("Đông kiếm em") === "Đông kiếm em");
+check("plainText: gọn khoảng trắng, giữ dấu câu / ký tự khác", plainText("  A   B\t\nC  ") === "A B C" && plainText("Mưa — Em (Remix) ♪ 「日本語」") === "Mưa — Em (Remix) ♪ 「日本語」");
+check("plainText: chuỗi rỗng / chỉ khoảng trắng", plainText("") === "" && plainText("  \n ") === "");
+check("parseTrackInput: tên font lạ được lưu thành chữ thường", parseTrackInput(id, { title: "𝐒𝐨𝐧𝐠 𝐍𝐚𝐦𝐞", artistId: art, audioKey: `tracks/${id}/${"a".repeat(8)}-aaaa-aaaa-aaaa-${"a".repeat(12)}.mp3`, duration: 100, lyrics: "" }, true).value?.title === "Song Name");
 
 // ownTrackKeys
 check("ownTrackKeys: giữ key trong tracks/<id>/", ownTrackKeys(id, [`tracks/${id}/a.mp3`, `tracks/${id}/b.webp`]).length === 2);

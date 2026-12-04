@@ -397,3 +397,8 @@
 - **Title động**: `generateMetadata` ở artist / playlist / user dùng `get-page-meta.ts` (React `cache`, RLS tự ẩn thứ không được xem → "Not found" + noindex, không lộ tên playlist riêng tư). Có description (bio / mô tả, gọn khoảng trắng) và ảnh chia sẻ (avatar / bìa). Trang auth, invite, admin, search, liked đặt noindex.
 - `test-metadata` (32 check) + sửa `test-pages` (title trang chủ mới). Trình duyệt thường stream metadata sau khi render; bot (Twitterbot…) nhận đủ trong `<head>` — test dùng UA bot.
 - Cần kiểm trên Vercel: `NEXT_PUBLIC_SITE_URL` production phải là `https://music.honetrade.com` (nếu còn `http://localhost:3000` thì og:image / sitemap sẽ trỏ sai).
+
+## Tên bài "font lạ" làm Find lyrics không ra (2026-12-04)
+- Nguyên nhân: tên bài tự điền từ **tên file**; file đặt tên bằng chữ Unicode trang trí (𝗕𝗼𝗹𝗱, 𝓢𝓬𝓻𝓲𝓹𝓽, ＦＵＬＬ, Ⓒⓘⓡⓒⓛⓔⓓ, small caps) thực chất là ký tự khác hẳn chữ thường nên LRCLIB không khớp.
+- Sửa: `plainText()` (`track-upload.ts`, thuần): `normalize("NFKC")` + bảng small caps + gộp khoảng trắng. Dùng ở 4 chỗ: tự điền tên từ file, khi rời ô Title (blur), khi gửi truy vấn tìm lyric (tên bài + nghệ sĩ, cả ở route `/api/lyrics/search`), và `parseTrackInput` (server luôn lưu tên đã chuẩn hoá). Không làm được: chữ lookalike khác bảng chữ (Cyrillic/Cherokee giống Latin), chữ lật ngược (ɐ).
+- 9 bài đang có trong DB đều đã sạch. `test-track-upload` thêm 8 check.
