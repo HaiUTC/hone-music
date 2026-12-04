@@ -4,8 +4,8 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { X } from "@phosphor-icons/react/dist/ssr";
 import { supabaseBrowser } from "@/infra/supabase/browser";
 import { useClock } from "@/stores/clock-store";
-import { useLyricsPanel } from "@/stores/lyrics-panel-store";
 import { usePlayer } from "@/stores/player-store";
+import { useRightPanel } from "@/stores/right-panel-store";
 import { activeLine, parseLyrics } from "@/use-cases/parse-lrc";
 
 type Loaded = { id: string; text: string | null; source: string | null };
@@ -14,8 +14,8 @@ const MANUAL_SCROLL_PAUSE_MS = 3000;
 
 /** Cột bên phải: lời bài đang phát. Lyric có mốc thời gian → dòng đang hát sáng + tự cuộn, bấm dòng để tua; chữ thường → hiện nguyên văn. */
 export default function LyricsPanel() {
-  const open = useLyricsPanel((s) => s.open);
-  const close = useLyricsPanel((s) => s.close);
+  const open = useRightPanel((s) => s.panel === "lyrics");
+  const close = useRightPanel((s) => s.close);
   const track = usePlayer((s) => s.queue[s.index]);
   const [loaded, setLoaded] = useState<Loaded | null>(null);
   const trackId = track?.id;

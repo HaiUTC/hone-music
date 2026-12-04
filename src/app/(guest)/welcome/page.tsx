@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import { connection } from "next/server";
 import GuestCardRow from "@/components/guest-card-row";
+import { GuestHomeSkeleton } from "@/components/skeleton";
 import { listGuestHome } from "@/use-cases/list-guest-home";
 
 /** Home cho khách. Người dùng không vào đường dẫn này: proxy rewrite `/` → `/welcome` khi chưa đăng nhập (URL vẫn là `/`). */
@@ -17,5 +18,5 @@ async function Sections() {
 }
 
 export default function Welcome() {
-  return <div className="p-5"><Suspense><Sections /></Suspense></div>;
+  return <div className="p-5"><Suspense fallback={<GuestHomeSkeleton />}><Sections /></Suspense></div>;
 }

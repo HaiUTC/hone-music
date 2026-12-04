@@ -10,9 +10,9 @@ const args = new Set(process.argv.slice(2));
 const PORT = Number(process.env.PORT ?? 3100);
 const BASE = process.env.BASE ?? `http://localhost:${PORT}`;
 
-const UNIT = ["add-panel-store", "artist-input", "cover-image", "cover-upload", "featured-cover", "filter-options", "likes-store", "lyrics", "m4a", "mp3", "parse-lrc", "playback-state", "player-store", "playlist-input", "recent-searches", "safe-next", "toast-store", "track-upload"];
-const DB = ["rls", "save-track", "lyrics-read", "r2", ...(args.has("--with-auth") ? ["auth-signup"] : [])]; // Supabase / R2 thật, không cần server
-const APP = ["guard", "pages", "cover-flow", "admin-users", "admin-artists", "admin-tracks", "admin-playlists", "hone-identity"]; // cần app đang chạy
+const UNIT = ["add-panel-store", "artist-id", "artist-input", "cover-image", "cover-upload", "featured-cover", "filter-options", "likes-store", "lyrics", "m4a", "mp3", "parse-lrc", "playback-state", "player-store", "playlist-input", "recent-searches", "right-panel-store", "safe-next", "toast-store", "track-upload"];
+const DB = ["rls", "save-track", "lyrics-read", "signup-redirect", "r2", ...(args.has("--with-auth") ? ["auth-signup"] : [])]; // Supabase / R2 thật, không cần server
+const APP = ["guard", "pages", "cover-flow", "tracks-by-ids", "artist-info", "admin-users", "admin-artists", "admin-tracks", "admin-playlists", "hone-identity"]; // cần app đang chạy
 
 const open = () => new Promise((ok) => { const s = createConnection(PORT, "127.0.0.1"); s.on("connect", () => { s.destroy(); ok(true); }); s.on("error", () => ok(false)); });
 const run = (name) => new Promise((ok) => {

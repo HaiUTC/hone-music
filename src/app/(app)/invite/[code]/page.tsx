@@ -2,6 +2,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { connection } from "next/server";
 import { Suspense } from "react";
+import { InviteSkeleton } from "@/components/skeleton";
 import { joinPlaylist } from "@/app/(app)/playlist/actions";
 import Cover from "@/components/cover";
 import { getInvite } from "@/use-cases/get-invite";
@@ -38,5 +39,5 @@ async function Content({ params }: { params: PageProps<"/invite/[code]">["params
 }
 
 export default function InvitePage(props: PageProps<"/invite/[code]">) {
-  return <Suspense><Content params={props.params} /></Suspense>;
+  return <Suspense fallback={<InviteSkeleton />}><Content params={props.params} /></Suspense>;
 }

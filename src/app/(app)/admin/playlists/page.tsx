@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import { TableSkeleton } from "@/components/skeleton";
 import { connection } from "next/server";
 import AdminPlaylists from "@/components/admin-playlists";
 import { mediaUrl } from "@/infra/media";
@@ -23,5 +24,5 @@ async function PlaylistsTable() {
 
 /** Suspense đặt ngay quanh phần đọc dữ liệu (Next yêu cầu khi điều hướng phía client). */
 export default function PlaylistsPage() {
-  return <Suspense fallback={<p className="text-muted">Loading…</p>}><PlaylistsTable /></Suspense>;
+  return <Suspense fallback={<TableSkeleton />}><PlaylistsTable /></Suspense>;
 }

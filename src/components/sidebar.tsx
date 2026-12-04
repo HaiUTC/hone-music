@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import CreateMenu from "@/components/create-menu";
 import LibraryList from "@/components/library-list";
+import { LibrarySkeleton } from "@/components/skeleton";
 
 export default function Sidebar() {
   return (
@@ -9,7 +10,7 @@ export default function Sidebar() {
         <h2 className="text-base font-bold">Your Library</h2>
         <Suspense fallback={<div className="h-9 w-24 rounded-full bg-elevated" />}><CreateMenu /></Suspense>
       </div>
-      <Suspense fallback={<div className="flex-1" />}><LibraryList /></Suspense>
+      <Suspense fallback={<LibrarySkeleton />}><LibraryList /></Suspense>
     </aside>
   );
 }

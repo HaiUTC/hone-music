@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import { TableSkeleton } from "@/components/skeleton";
 import { connection } from "next/server";
 import ArtistRow from "@/components/admin-artist-row";
 import NewArtistButton from "@/components/admin-new-artist";
@@ -31,5 +32,5 @@ async function ArtistsTable() {
 
 /** Suspense đặt ngay quanh phần đọc dữ liệu (Next yêu cầu khi điều hướng phía client, boundary ở layout cha là chưa đủ). */
 export default function ArtistsPage() {
-  return <Suspense fallback={<p className="text-muted">Loading…</p>}><ArtistsTable /></Suspense>;
+  return <Suspense fallback={<TableSkeleton />}><ArtistsTable /></Suspense>;
 }

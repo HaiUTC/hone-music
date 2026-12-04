@@ -26,6 +26,10 @@ try {
   r = await get("/search"); check("chưa đăng nhập: /search → /login", loc(r) === "/login");
   r = await get("/admin"); check("chưa đăng nhập: /admin → /login", loc(r) === "/login");
   r = await get("/login"); check("chưa đăng nhập: /login mở được", r.status === 200);
+  // CSS đã build phải có quy tắc "mọi nút / link bấm được → cursor: pointer"
+  const sheets = [...(await r.text()).matchAll(/href="(\/_next\/static\/[^"]+\.css[^"]*)"/g)].map((m) => m[1]);
+  const css = (await Promise.all(sheets.map(async (h) => (await fetch(base + h)).text()))).join("\n");
+  check("CSS: button / link bấm được đều cursor: pointer (nút khoá thì không)", /button:not\(:disabled\)[^{]*\{[^}]*cursor:\s*pointer/.test(css) && /a\[href\]/.test(css), `${sheets.length} stylesheet`);
   r = await get("/forgot-password"); check("/forgot-password mở được", r.status === 200);
   for (const x of ["/auth/verified", "/auth/password-updated"]) { r = await get(x); check(`${x} mở được khi chưa đăng nhập`, r.status === 200, r.status); }
   r = await get("/", cookie); const html = await r.text();
@@ -36,6 +40,14 @@ try {
   r = await get("/admin", cookie); const adminHtml = await r.text();
   check("admin: /admin vào được (trang chuyển tới /admin/users)", r.status === 200 && adminHtml.includes("/admin/users"), `${r.status} ${loc(r)}`);
   r = await get("/admin/users", cookie); check("admin: /admin/users mở được", r.status === 200, r.status);
+  r = await get("/signup?next=%2Finvite%2Fabc"); t = await r.text();
+  check("/signup giữ ?next (hidden input) để đăng ký xong quay lại link mời", r.status === 200 && t.includes('name="next" value="/invite/abc"'), r.status);
+  r = await get("/signup?next=%2F%2Fevil.com"); t = await r.text();
+  check("/signup: next độc hại bị bỏ (ô ẩn về '/', không ô nào mang evil.com)", r.status === 200 && t.includes('name="next" value="/"') && !/name="next" value="[^"]*evil/.test(t), r.status);
+  r = await get("/auth/verified?next=%2Finvite%2Fabc"); t = await r.text();
+  check("/auth/verified?next=… → nút Log in mang next theo", r.status === 200 && t.includes('href="/login?next=%2Finvite%2Fabc"'), r.status);
+  r = await get("/auth/verified?next=https%3A%2F%2Fevil.com"); t = await r.text();
+  check("/auth/verified: next ngoài site bị bỏ → /login trơn", r.status === 200 && t.includes('href="/login"') && !/href="[^"]*evil/.test(t), r.status);
   r = await get("/auth/callback?code=bad"); check("callback code sai → /login", loc(r) === "/login");
 } finally {
   await svc.auth.admin.deleteUser(u.user.id);

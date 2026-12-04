@@ -2,8 +2,10 @@ import { Suspense } from "react";
 import AddPanel from "@/components/add-panel";
 import AppHeader from "@/components/app-header";
 import LikesLoader from "@/components/likes-loader";
+import NowPlayingPanel from "@/components/now-playing-panel";
 import LyricsPanel from "@/components/lyrics-panel";
 import PlayerBar from "@/components/player-bar";
+import QueuePanel from "@/components/queue-panel";
 import Sidebar from "@/components/sidebar";
 import Toaster from "@/components/toaster";
 
@@ -16,7 +18,9 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
         <Sidebar />
         <main className="min-w-0 flex-1 overflow-y-auto rounded-lg bg-gradient-to-b from-[#222] to-panel to-40%">{children}</main>
         <Suspense><AddPanel /></Suspense>
+        <NowPlayingPanel />
         <LyricsPanel />
+        <QueuePanel />
       </div>
       <PlayerBar />
       <Toaster />

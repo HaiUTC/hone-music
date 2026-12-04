@@ -4,6 +4,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { MagnifyingGlass, Play, X } from "@phosphor-icons/react/dist/ssr";
 import Cover from "@/components/cover";
+import { useUserId } from "@/hooks/use-user-id";
 import { usePlayer } from "@/stores/player-store";
 import { addRecent, clearRecents, getRecents, removeRecent } from "@/stores/recent-searches";
 import type { ListTrack } from "@/domain/types";
@@ -22,6 +23,7 @@ const canPlay = (h: Hit) => (h.kind === "song" ? !!h.track?.src : h.kind === "ar
  */
 export default function SearchBox() {
   const router = useRouter();
+  const userId = useUserId();
   const [value, setValue] = useState(useSearchParams().get("q") ?? "");
   const [open, setOpen] = useState(false);
   const [found, setFound] = useState<{ q: string; hits: Hit[] }>({ q: "", hits: [] });
@@ -53,11 +55,11 @@ export default function SearchBox() {
   }, [q]);
 
   // đọc recent searches (IndexedDB) mỗi lần mở popover
-  const openBox = () => { if (!open) getRecents().then(setRecents); setOpen(true); };
+  const openBox = () => { if (!open && userId) getRecents(userId).then(setRecents); setOpen(true); };
 
   // phát bài / nghệ sĩ + lưu vào recent; KHÔNG đóng popover
   const playHit = async (h: Hit) => {
-    addRecent(h).then(setRecents);
+    if (userId) addRecent(userId, h).then(setRecents);
     if (h.kind === "song") {
       if (h.track?.src) usePlayer.getState().play([h.track], 0);
     } else if (h.kind === "artist") {
@@ -146,7 +148,7 @@ export default function SearchBox() {
                 )}
                 {!q && (
                   <button type="button" aria-label={`Remove ${h.title}`} onMouseDown={(e) => e.preventDefault()}
-                    onClick={() => removeRecent(h).then(setRecents)} className="mr-3 text-muted hover:text-white">
+                    onClick={() => userId && removeRecent(userId, h).then(setRecents)} className="mr-3 text-muted hover:text-white">
                     <X size={18} />
                   </button>
                 )}
@@ -154,7 +156,7 @@ export default function SearchBox() {
             ))}
           </ul>
           {!q && (
-            <button type="button" onMouseDown={(e) => e.preventDefault()} onClick={() => clearRecents().then(setRecents)}
+            <button type="button" onMouseDown={(e) => e.preventDefault()} onClick={() => userId && clearRecents(userId).then(setRecents)}
               className="mt-1 px-2 py-3 text-sm font-bold text-muted hover:text-white">
               Clear recent searches
             </button>

@@ -2,15 +2,16 @@
 
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
-import { MicrophoneStage, Pause, Play, Repeat, RepeatOnce, Shuffle, SkipBack, SkipForward, SpeakerHigh, SpeakerLow, SpeakerX } from "@phosphor-icons/react/dist/ssr";
+import { MicrophoneStage, MonitorPlay, Pause, Play, Queue, Repeat, RepeatOnce, Shuffle, SkipBack, SkipForward, SpeakerHigh, SpeakerLow, SpeakerX } from "@phosphor-icons/react/dist/ssr";
 import Cover from "@/components/cover";
 import LikeButton from "@/components/like-button";
 import Slider from "@/components/slider";
 import { usePlaybackPersistence } from "@/hooks/use-playback-persistence";
+import { useUserId } from "@/hooks/use-user-id";
 import { useAddPanel } from "@/stores/add-panel-store";
 import { useClock } from "@/stores/clock-store";
-import { useLyricsPanel } from "@/stores/lyrics-panel-store";
 import { usePlayer } from "@/stores/player-store";
+import { useRightPanel, type RightPanel } from "@/stores/right-panel-store";
 import { addPlayed } from "@/stores/recently-played";
 
 const fmt = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
@@ -22,7 +23,7 @@ export default function PlayerBar() {
   const audio = useRef<HTMLAudioElement>(null);
   const time = useClock((s) => s.time);
   const setTime = useClock((s) => s.setTime);
-  const lyricsOpen = useLyricsPanel((s) => s.open);
+  const panel = useRightPanel((s) => s.panel);
   const [dur, setDur] = useState(0);
   const consumePendingSeek = usePlaybackPersistence(audio); // lưu / khôi phục bài đang nghe (IndexedDB)
 
@@ -51,10 +52,11 @@ export default function PlayerBar() {
   }, [setTime]);
 
   // hai panel bên phải không mở cùng lúc
-  const toggleLyrics = () => { useAddPanel.getState().close(); useLyricsPanel.getState().toggle(); };
+  const togglePanel = (p: RightPanel) => () => { useAddPanel.getState().close(); useRightPanel.getState().toggle(p); };
 
   // ghi nhận bài vừa phát vào "recently played" (dùng cho panel Add to playlist)
-  useEffect(() => { if (track && playing) void addPlayed(track); }, [track, playing]);
+  const userId = useUserId();
+  useEffect(() => { if (userId && track && playing) void addPlayed(userId, track); }, [userId, track, playing]);
 
   const restartOrPrev = () => {
     if (audio.current && audio.current.currentTime > 3) audio.current.currentTime = 0;
@@ -128,8 +130,10 @@ export default function PlayerBar() {
         </div>
       </div>
 
-      <div className="flex items-center justify-end gap-2">
-        <button aria-label="Lyrics" aria-pressed={lyricsOpen} onClick={toggleLyrics} className={`${btn} ${on(lyricsOpen)}`}><MicrophoneStage size={20} /></button>
+      <div className="flex items-center justify-end gap-4">
+        <button aria-label="Now playing view" aria-pressed={panel === "now-playing"} onClick={togglePanel("now-playing")} className={`${btn} ${on(panel === "now-playing")}`}><MonitorPlay size={20} /></button>
+        <button aria-label="Lyrics" aria-pressed={panel === "lyrics"} onClick={togglePanel("lyrics")} className={`${btn} ${on(panel === "lyrics")}`}><MicrophoneStage size={20} /></button>
+        <button aria-label="Queue" aria-pressed={panel === "queue"} onClick={togglePanel("queue")} className={`${btn} ${on(panel === "queue")}`}><Queue size={20} /></button>
         <button aria-label="Mute" onClick={() => setVolume(volume === 0 ? 1 : 0)} className={btn}><VolumeIcon size={20} /></button>
         <Slider label="Volume" value={volume} max={1} className="w-24" onChange={setVolume} />
       </div>

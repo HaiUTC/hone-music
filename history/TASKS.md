@@ -38,7 +38,9 @@ Tiến độ (2026-12-04): A–E xong (trừ deploy Cloudflare); F xong (F1–F4
 - [x] Trang Artist + trang user `/user/[id]` — Alex duyệt (Popular + See more, Discovered on, About, Fans also like)
 - [x] Search — `/search` (top result, Featuring, chip lọc) + popover gợi ý ở header, chỉ tìm khi Enter, Recent searches (IndexedDB, tối đa 20) — Alex xác nhận "done"
 - [x] Thanh player ẩn khi chưa có bài; **nhớ bài đang nghe + thời điểm** (IndexedDB, mỗi tài khoản một bản) — `test-playback-state` 17/17; Alex xác nhận OK
-- [ ] Còn mở (làm sau nếu còn giờ): Queue panel, Recently played (trang), chip "Profiles" ở search, panel "Now playing" bên phải
+- [x] Queue panel (nút Queue ở player) có 2 tab: **Queue** (Now playing + Next in queue, bấm để phát ngay, ✕ gỡ bài, Clear queue) và **Recently played** (bài đã nghe của tài khoản, lấy lại thông tin mới nhất từ server qua `/api/tracks?ids=`; bài đã xoá / private của người khác tự biến mất). Lyric và Queue chỉ mở một cái. Không còn trang `/recently-played` riêng và không còn mục Recently played ở Your Library (Alex yêu cầu 2026-12-04). `test-player-store` 18, `test-right-panel-store` 5, `test-tracks-by-ids` 10
+- [x] Panel Now playing (nút `MonitorPlay` ở player, bên trái nút micro): ảnh bìa lớn (không có thì dùng ảnh nghệ sĩ), tên bài + nghệ sĩ + tim, thẻ About the artist (ảnh, tên, bio; chỉ bài của nghệ sĩ), thẻ Next in queue (+ Open queue). Ba panel phải (Now playing / Lyrics / Queue) chỉ mở một cái. `test-artist-id` 5, `test-artist-info` 6, `test-right-panel-store` 7
+- [ ] Còn mở (làm sau nếu còn giờ): chip "Profiles" ở search (đợi phần Suno)
 - [x] Panel lyric chạy theo nhạc (nút micro ở player; đọc LRC; dòng đang hát sáng + tự cuộn; bấm dòng để tua; chữ thường hiện nguyên văn) — [plans/lyrics-plan.md](plans/lyrics-plan.md); `test-parse-lrc` 17 + `test-lyrics-read` 6; **chờ Alex xem bằng mắt** (mình chưa mở được giao diện thật)
 - [x] Dọn: đã xoá `/dev/player` + `dev-demo-queue.tsx`
 
@@ -77,7 +79,7 @@ Tiến độ (2026-12-04): A–E xong (trừ deploy Cloudflare); F xong (F1–F4
 - [~] H1 Tốc độ phát nhạc: `preload="auto"` xong; Custom Domain R2 chờ Alex; prefetch bài kế chưa làm (lý do ở plan)
 - [x] H2 Test các luồng chính: `pnpm test` (28 file, 443 check, ALL PASS); còn thử tay của Alex
 - [~] H3 Deploy Vercel: bản production chạy ở hone-music.vercel.app; còn DNS `music` (A 76.76.21.21), Supabase Site URL + Redirect URLs, origin trong CORS R2, chọn region hàm gần Supabase
-- [ ] H4 Đánh bóng UI cho giống Spotify (cần Alex chỉ ra chỗ lệch)
+- [~] H4 Đánh bóng UI: xong lyric panel, Queue, Recently played, skeleton khi tải, 404 / trang lỗi, tiêu đề tab; còn chip Profiles (sau khi có Suno), metadata động (tên playlist / nghệ sĩ trên tab), favicon
 - [ ] H5 Dọn nợ kỹ thuật
 
 ---
@@ -88,8 +90,8 @@ Tiến độ (2026-12-04): A–E xong (trừ deploy Cloudflare); F xong (F1–F4
 - Vercel chỉ có biến môi trường ở Production (preview của nhánh khác sẽ không chạy được); Hobby plan chỉ cho phi thương mại.
 - `~/package.json` (+ lockfile) bị ghi đè nhầm ở thư mục home — Next còn cảnh báo "ignored pnpm-lock.yaml in /Users/thanhhai"; Alex chọn "để sau".
 - Auth: DMARC cho Resend (mail vào Spam) — Alex tự làm ở Cloudflare DNS.
-- Đăng ký tài khoản mới chưa giữ `next` (người được mời đăng ký xong phải mở lại link mời).
-- Recently played / Recent searches đang dùng chung cho mọi tài khoản trên cùng trình duyệt (now-playing + tim đã tách theo tài khoản).
+- ~~Đăng ký tài khoản mới chưa giữ `next`~~ → đã sửa 2026-12-04 (`next` đi theo link xác nhận email → trang Email confirmed → nút Log in quay lại đúng link mời); `test-signup-redirect` 4, `test-safe-next`, `test-guard`. Alex thử bằng email thật.
+- ~~Recently played / Recent searches dùng chung giữa các tài khoản~~ → đã tách theo tài khoản 2026-12-04 (khoá `items:<userId>`); dữ liệu cũ (khoá `items`) bị bỏ qua, mất tối đa 20 mục.
 - File mồ côi trên R2: upload ảnh bìa rồi huỷ modal thì file vẫn nằm đó (ảnh cũ khi thay/gỡ/xoá playlist đã được dọn). Cần job dọn nếu thành vấn đề.
 - Link mời không có cách thu hồi / tạo lại; chủ chưa gỡ được thành viên khác.
 - Số bài mỗi playlist ở popover "Add to playlist" đếm từ 1 truy vấn (giới hạn 1000 dòng của PostgREST) — đủ cho hiện tại.

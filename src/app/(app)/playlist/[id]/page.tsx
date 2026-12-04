@@ -1,5 +1,6 @@
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
+import { PageSkeleton } from "@/components/skeleton";
 import { connection } from "next/server";
 import EmptyPlaylist from "@/components/empty-playlist";
 import PlaylistToolbar from "@/components/playlist-toolbar";
@@ -22,5 +23,5 @@ async function Content({ params }: { params: PageProps<"/playlist/[id]">["params
 }
 
 export default function PlaylistPage(props: PageProps<"/playlist/[id]">) {
-  return <Suspense><Content params={props.params} /></Suspense>;
+  return <Suspense fallback={<PageSkeleton />}><Content params={props.params} /></Suspense>;
 }

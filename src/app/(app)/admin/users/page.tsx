@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import { TableSkeleton } from "@/components/skeleton";
 import { connection } from "next/server";
 import UserRow from "@/components/admin-user-row";
 import { supabaseServer } from "@/infra/supabase/server";
@@ -25,5 +26,5 @@ async function UsersTable() {
 
 /** Suspense đặt ngay quanh phần đọc dữ liệu (Next yêu cầu khi điều hướng phía client, boundary ở layout cha là chưa đủ). */
 export default function UsersPage() {
-  return <Suspense fallback={<p className="text-muted">Loading…</p>}><UsersTable /></Suspense>;
+  return <Suspense fallback={<TableSkeleton />}><UsersTable /></Suspense>;
 }

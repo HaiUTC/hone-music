@@ -313,3 +313,39 @@
 - **Phát hiện lỗi test**: `process.exit` trong `finally` nuốt exception, test lỗi vẫn in "ALL PASS" với 0 check (gặp khi viết `test-lyrics-read`: thiếu `is_public` cho bài manual). Đã bắt lỗi trong test mới; `test-all.mjs` nay coi "thoát 0 mà 0 check" là FAIL. Các test cũ vẫn có mẫu `finally { process.exit }` nhưng đều chạy ra số check đúng (443 → 466).
 - Chưa xem được giao diện thật (Chrome extension chưa kết nối): cần Alex mở bài có lyric synced để duyệt cách hiển thị / cuộn / tua.
 
+## Queue, Recently played, đăng ký giữ next (2026-12-04)
+- **Queue panel**: `queue-panel.tsx`; `player-store` thêm `jump(i)`, `remove(i)` (chỉ bài sắp phát), `clearNext()`. Gom lyric + queue vào `right-panel-store` (thay `lyrics-panel-store`): chỉ một panel mở; panel Add vẫn đóng panel kia qua effect. Lưu ý: bật shuffle thì "Next in queue" chỉ là thứ tự gốc, bài kế thật là ngẫu nhiên.
+- **Recently played / Recent searches tách theo tài khoản**: hàm store nhận `userId` (khoá `items:<userId>`), `hooks/use-user-id.ts` (`getUserId`/`useUserId`, đọc session ở trình duyệt, reset khi đổi tài khoản). Dữ liệu cũ khoá `items` bị bỏ.
+- **Trang `/recently-played`** (client): IndexedDB → ids → `GET /api/tracks?ids=` (use-case `list-tracks-by-ids`, `parse-ids` thuần: uuid hợp lệ, bỏ trùng, ≤ 50). Giữ thứ tự, RLS quyết định bài xem được. Lối vào: hàng thứ hai ở sidebar.
+- **Đăng ký giữ `next`**: `signUp` gửi `emailRedirectTo = /auth/callback?next=<verifiedPath(next)>`; callback dùng `safeNext` và so sánh pathname để vẫn đăng xuất tab xác nhận; `/auth/verified` đọc `?next` → nút Log in = `loginPath(next)`; `/signup` nhận `?next` như `/login`. Đã kiểm tra với Supabase thật (cả localhost lẫn music.honetrade.com): `redirect_to` lồng nhau được giữ nguyên, URL lạ bị Supabase đổi về Site URL (đối chứng).
+- Lỗi test của mình: kiểm tra `!html.includes("evil.com")` sai vì Next phản chiếu URL request trong dữ liệu điều hướng nội bộ — chuyển sang kiểm tra đúng thuộc tính hiển thị (ô ẩn `next`, `href`).
+- `pnpm test`: 33 file / 500 check.
+
+## Skeleton, 404, trang lỗi, tiêu đề tab (2026-12-04)
+- Trước: mọi `<Suspense>` ở trang chính không có fallback → vùng chính trống lúc tải; 404 / lỗi dùng trang mặc định của Next.
+- `components/skeleton.tsx` (Bar, PageSkeleton, ListSkeleton, HomeSkeleton, GuestHomeSkeleton, LibrarySkeleton, TableSkeleton, InviteSkeleton; `role=status`, `data-skeleton`) làm fallback cho Home, welcome, playlist, user, artist, liked, search, invite, admin ×4, và cột Library ở sidebar.
+- `components/status-view.tsx` + `(app)/not-found.tsx` (trong khung app) + `app/not-found.tsx` (địa chỉ lạ, 404 thật) + `(app)/error.tsx` (Try again, nhạc vẫn phát) + `global-error.tsx` (inline style vì thay cả `<html>`).
+- Tiêu đề tab: root `template: "%s • Hone"`; Liked Songs, Recently played, Search, Admin. Tiêu đề động (tên playlist / nghệ sĩ) chưa làm (cần đọc dữ liệu trong metadata với cacheComponents).
+- Test: `test-pages` đổi dấu hiệu 404 thành `noindex` + chữ "Couldn't find…" (chữ này nằm sẵn trong dữ liệu nhúng của mọi trang nên chỉ `noindex` mới phân biệt được), thêm 404 địa chỉ lạ, skeleton có trong khung tĩnh, tiêu đề tab. `pnpm test`: 33 file / 507 check ALL PASS.
+- **Chưa kiểm chứng**: `error.tsx` / `global-error.tsx` (chỉ build, chưa có cách gây lỗi an toàn trong test) và hình dạng skeleton khi nhìn bằng mắt.
+
+## Recently played chuyển vào tab của Queue (2026-12-04)
+- Alex: Recently played nằm trong panel Queue dưới dạng tab; xoá mục Recently played ở Your Library.
+- `queue-panel.tsx` có tablist **Queue | Recently played** (tab mặc định Queue mỗi lần mở). `hooks/use-recent-tracks.ts` (IndexedDB → ids → `/api/tracks?ids=`; tải lại khi đổi bài, chờ 400 ms để player kịp ghi bài mới). Bấm bài ở tab Recently played → hàng đợi = danh sách đó, bắt đầu từ bài bấm.
+- Xoá `/recently-played` (page + view) và hàng ở `library-list`; `test-guard` / `test-pages` bỏ check cũ, thêm check "không còn trang /recently-played" và "sidebar không còn mục Recently played". `pnpm test`: 33 file / 507 check ALL PASS.
+- Chưa xem bằng mắt (hai tab, trạng thái trống, highlight bài đang phát).
+
+## Panel Now playing (2026-12-04)
+- `now-playing-panel.tsx` + nút `MonitorPlay` ở player; `right-panel-store` thêm `"now-playing"` (ba panel phải chỉ mở một cái; "Open queue" trong thẻ Next in queue chuyển sang Queue).
+- Nội dung: ảnh bìa lớn (không có ảnh bìa → ảnh nghệ sĩ), tên bài, nghệ sĩ (link), tim, About the artist (ảnh + tên + bio, link trang nghệ sĩ), Next in queue (bấm để phát).
+- **Bẫy đã tránh**: `mediaUrl` đọc `R2_PUBLIC_URL` (chỉ có ở server) nên client không dựng được URL ảnh → thêm `GET /api/artist-info?id=` (use-case `get-artist-info`, server dựng sẵn URL), hook `use-artist-info` có cache theo phiên (sửa bio ở admin chỉ hiện sau khi tải lại trang). `artist-id.ts` thuần: chỉ `/artist/<uuid>` mới tra; bài Suno (`/user/…`) không có thẻ About.
+- Lint `react-hooks/set-state-in-effect` → đọc cache ngay khi render, chỉ `setState` ở callback bất đồng bộ.
+- `pnpm test`: 35 file ALL PASS. Chưa xem bằng mắt.
+
+## Con trỏ pointer toàn cục + giãn icon player (2026-12-04)
+- Alex: hover vào mọi button / icon đều phải là pointer; các icon bên phải thanh player cách xa nhau hơn.
+- Một quy tắc ở `globals.css` (`@layer base`): `button:not(:disabled)`, `[role=button|tab|menuitem|option]`, `a[href]`, `summary`, `select`, `label[for]`, input checkbox / radio / range / file / submit (không khoá) → `cursor: pointer`. Tailwind 4 mặc định để mũi tên cho `<button>`, nên trước đây phải rải `cursor-pointer` từng nút và hay sót. Nút bị khoá giữ mũi tên (admin-playlists còn `disabled:cursor-not-allowed`). Con (icon svg) kế thừa con trỏ từ nút.
+- Chỉ `<tr>` ở bảng admin tracks có `onClick` mà không phải nút → đã có `cursor-pointer` riêng. Các `cursor-pointer` cũ giờ thừa nhưng vô hại, để nguyên.
+- Nhóm icon bên phải player: `gap-2` → `gap-4` (bằng nhóm nút giữa).
+- `test-guard` thêm check: CSS đã build có quy tắc trên. Chưa xem bằng mắt (test chỉ chứng minh quy tắc có trong CSS, không phải trình duyệt đã áp dụng).
+

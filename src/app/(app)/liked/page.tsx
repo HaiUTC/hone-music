@@ -1,5 +1,6 @@
 import { connection } from "next/server";
 import { Suspense } from "react";
+import { PageSkeleton } from "@/components/skeleton";
 import LikedHeader from "@/components/liked-header";
 import TrackList from "@/components/track-list";
 import { listLikedTracks } from "@/use-cases/list-liked-tracks";
@@ -15,6 +16,8 @@ async function Content() {
   );
 }
 
+export const metadata = { title: "Liked Songs" };
+
 export default function LikedPage() {
-  return <Suspense><Content /></Suspense>;
+  return <Suspense fallback={<PageSkeleton />}><Content /></Suspense>;
 }

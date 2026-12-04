@@ -5,13 +5,13 @@ import { useEffect } from "react";
 import { X } from "@phosphor-icons/react/dist/ssr";
 import SongPicker from "@/components/song-picker";
 import { useAddPanel } from "@/stores/add-panel-store";
-import { useLyricsPanel } from "@/stores/lyrics-panel-store";
+import { useRightPanel } from "@/stores/right-panel-store";
 
 /** Cột bên phải "Add to playlist" (trượt vào). Tự ẩn khi rời trang playlist đó. */
 export default function AddPanel() {
   const pathname = usePathname();
   const { playlistId, close } = useAddPanel();
-  useEffect(() => { if (playlistId) useLyricsPanel.getState().close(); }, [playlistId]); // hai panel bên phải không mở cùng lúc
+  useEffect(() => { if (playlistId) useRightPanel.getState().close(); }, [playlistId]); // hai panel bên phải không mở cùng lúc
   if (!playlistId || pathname !== `/playlist/${playlistId}`) return null;
 
   return (

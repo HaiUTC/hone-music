@@ -29,10 +29,11 @@ Lý do: Next 16 cacheComponents / PPR chạy native; Cloudflare cần OpenNext (
 - Google OAuth không cần đổi (redirect URI là của Supabase).
 
 ## H4. Đánh bóng UI (cần Alex chỉ ra chỗ chưa giống Spotify; mình chưa xem được giao diện thật)
-Ứng viên đã biết là còn thiếu: panel lyric chạy theo nhạc (nút micro), Queue panel, panel Now playing, trang Recently played, chip Profiles ở search, skeleton khi tải, trang lỗi / 404 đẹp, metadata / favicon, trạng thái trống từng trang.
+Đã làm: panel lyric (micro), Queue panel (2 tab: Queue / Recently played), skeleton khi tải (`components/skeleton.tsx`, làm fallback của mọi `<Suspense>`), 404 + trang lỗi đúng khung app, tiêu đề tab tĩnh (`%s • Hone`). Panel Now playing đã xong. Còn thiếu: chip Profiles ở search (đợi phần Suno), tiêu đề tab động theo tên playlist / nghệ sĩ, favicon riêng, trạng thái trống từng trang.
 
 ## H5. Nợ kỹ thuật (xem cuối TASKS.md)
-Đăng ký giữ `next`; Recently played / Recent searches tách theo tài khoản; file R2 mồ côi; thu hồi link mời + gỡ thành viên; `~/package.json` làm Next cảnh báo lockfile.
+- [x] Đăng ký giữ `next`; Recently played / Recent searches tách theo tài khoản.
+- [ ] File R2 mồ côi; thu hồi link mời + gỡ thành viên; `~/package.json` làm Next cảnh báo lockfile.
 
 ## Danh sách thử tay trước deploy
 Đăng ký + xác nhận email → đăng nhập → tạo playlist → thêm bài → mời bằng link bằng tài khoản 2 → tim / popover → nghe nhạc (next / prev / shuffle / repeat / tua / đóng mở lại trình duyệt vẫn nhớ bài) → admin: user / nghệ sĩ / bài (upload mp3 thật + lyric) / featured → xem Home thấy playlist featured với logo Hone.

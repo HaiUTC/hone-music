@@ -7,6 +7,7 @@ import Cover from "@/components/cover";
 import type { PlayerTrack } from "@/domain/types";
 import { supabaseBrowser } from "@/infra/supabase/browser";
 import { useAddPanel } from "@/stores/add-panel-store";
+import { useUserId } from "@/hooks/use-user-id";
 import { getPlayed } from "@/stores/recently-played";
 import type { Hit } from "@/use-cases/search";
 
@@ -25,7 +26,8 @@ export default function SongPicker({ playlistId, className = "" }: { playlistId:
   const query = q.trim();
   const version = useAddPanel((s) => s.version);
 
-  useEffect(() => { getPlayed().then(setRecent); }, []);
+  const userId = useUserId();
+  useEffect(() => { if (userId) getPlayed(userId).then(setRecent); }, [userId]);
 
   // bài nào đã nằm trong playlist (tải lại khi gỡ bài ở danh sách để dấu ✓ không bị cũ)
   useEffect(() => {

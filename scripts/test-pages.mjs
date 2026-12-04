@@ -49,7 +49,15 @@ try {
   check("artist: không có 'Show all'", !h.includes("Show all"));
   check("artist: ghi '2 songs'", h.includes("2 songs") || /2<!-- --> <!-- -->songs/.test(h));
   // Trang stream qua Suspense nên status vẫn 200; kiểm tra nội dung not-found + noindex.
-  const notFound = (h) => h.includes("could not be found") && h.includes("noindex");
+  // noindex chỉ có khi thật sự là 404 (chữ "Couldn't find…" còn nằm sẵn trong dữ liệu nhúng của mọi trang)
+  const notFound = (h) => /Couldn(&#x27;|')t find that page/.test(h) && h.includes("noindex");
+  [s, h] = await page(`/nope-${tag}`, cookie); check("địa chỉ lạ → 404 thật + trang not-found của app", s === 404 && notFound(h), s);
+  [s, h] = await page("/liked", cookie);
+  check("loading: /liked có skeleton trong khung tĩnh; tiêu đề tab 'Liked Songs • Hone'", h.includes("data-skeleton") && h.includes("<title>Liked Songs • Hone</title>"));
+  [s, h] = await page("/", cookie); check("loading: Home có skeleton trong khung tĩnh", h.includes("data-skeleton") && h.includes("<title>Hone</title>"));
+  [s, h] = await page("/search", cookie); check("tiêu đề tab Search", h.includes("<title>Search • Hone</title>"));
+  [s, h] = await page("/recently-played", cookie); check("không còn trang /recently-played (đã chuyển thành tab trong Queue)", s === 404 || h.includes("noindex"), s);
+  [s, h] = await page("/", cookie); check("sidebar không còn mục Recently played", !h.includes(">Recently played<"));
   [s, h] = await page("/artist/00000000-0000-0000-0000-00000000dead", cookie); check("artist không tồn tại → trang not-found", notFound(h));
   [s, h] = await page("/artist/not-a-uuid", cookie); check("artist id sai định dạng → trang not-found", notFound(h));
   [s, h] = await page(`/user/${B.id}`, cookie);

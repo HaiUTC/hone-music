@@ -2,7 +2,7 @@
 
 import { redirect } from "next/navigation";
 import { supabaseServer } from "@/infra/supabase/server";
-import { safeNext } from "@/use-cases/safe-next";
+import { safeNext, verifiedPath } from "@/use-cases/safe-next";
 
 export type FormState = { error?: string; message?: string };
 const site = process.env.NEXT_PUBLIC_SITE_URL;
@@ -17,7 +17,7 @@ export async function signIn(_: FormState, f: FormData): Promise<FormState> {
 export async function signUp(_: FormState, f: FormData): Promise<FormState> {
   const { error } = await (await supabaseServer()).auth.signUp({
     ...creds(f),
-    options: { emailRedirectTo: `${site}/auth/callback?next=/auth/verified` },
+    options: { emailRedirectTo: `${site}/auth/callback?next=${encodeURIComponent(verifiedPath(safeNext(f.get("next"))))}` }, // next (vd. link mời) đi theo link xác nhận
   });
   // một câu trả lời chung cho mọi trường hợp (email mới / đã có tài khoản / đã dùng Google) để không lộ email nào đã đăng ký
   return error ? { error: error.message } : { message: "Check your email to confirm your account (look in Spam if you don't see it). If you already have an account with this email, log in instead, or use Forgot password." };

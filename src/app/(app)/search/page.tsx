@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Suspense } from "react";
+import { ListSkeleton } from "@/components/skeleton";
 import { connection } from "next/server";
 import CardRow from "@/components/card-row";
 import ResultList from "@/components/result-list";
@@ -55,6 +56,8 @@ async function Results({ searchParams }: { searchParams: PageProps<"/search">["s
   );
 }
 
+export const metadata = { title: "Search" };
+
 export default function SearchPage(props: PageProps<"/search">) {
-  return <Suspense><Results searchParams={props.searchParams} /></Suspense>;
+  return <Suspense fallback={<ListSkeleton />}><Results searchParams={props.searchParams} /></Suspense>;
 }
