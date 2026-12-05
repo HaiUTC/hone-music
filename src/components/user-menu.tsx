@@ -21,7 +21,7 @@ export default async function UserMenu() {
         <p className="truncate px-3 py-2 text-muted">{user?.email}</p>
         {user && <Link href={`/user/${user.id}`} className="block rounded-sm px-3 py-2 hover:bg-white/10">Profile</Link>}
         {user && <Link href="/premium" className="block rounded-sm px-3 py-2 hover:bg-white/10">Premium</Link>}
-        {me?.role === "admin" && <Link href="/admin/users" className="block rounded-sm px-3 py-2 hover:bg-white/10">Admin</Link>}
+        {me?.role === "admin" && <Link href="/admin" className="block rounded-sm px-3 py-2 hover:bg-white/10">Admin</Link>}
         <form action={signOut}>
           <button className="w-full rounded-sm px-3 py-2 text-left hover:bg-white/10">Log out</button>
         </form>

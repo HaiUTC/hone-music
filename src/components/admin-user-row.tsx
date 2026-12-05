@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useState, useTransition } from "react";
 import { deleteUser, setUserRole } from "@/app/(admin)/admin/users/actions";
 import { toast } from "@/stores/toast-store";
@@ -21,7 +22,8 @@ export default function UserRow({ u, isMe }: { u: U; isMe: boolean }) {
           <option value="admin">admin</option>
         </select>
       </td>
-      <td className="text-right">
+      <td className="space-x-4 text-right">
+        <Link href={`/admin/analytics/users/${u.id}`} className="text-muted hover:text-white">Listening</Link>
         {isMe ? null : sure ? (
           <span className="space-x-3">
             <button onClick={() => run(() => deleteUser(u.id), `Deleted ${u.display_name}`)} className="font-bold text-red-400">Delete forever</button>

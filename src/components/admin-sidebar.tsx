@@ -2,10 +2,11 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { ArrowLeft, ListBullets, MicrophoneStage, MusicNotes, Users } from "@phosphor-icons/react/dist/ssr";
+import { ArrowLeft, ChartLineUp, ListBullets, MicrophoneStage, MusicNotes, Users } from "@phosphor-icons/react/dist/ssr";
 
 /** Các mục của bảng quản trị. Thêm mục mới ở đây: sidebar và tiêu đề trang tự cập nhật. */
 export const ADMIN_NAV = [
+  { label: "Analytics", href: "/admin/analytics", icon: ChartLineUp },
   { label: "Users", href: "/admin/users", icon: Users },
   { label: "Artists", href: "/admin/artists", icon: MicrophoneStage },
   { label: "Tracks", href: "/admin/tracks", icon: MusicNotes },
