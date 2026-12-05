@@ -44,7 +44,11 @@ try {
   const pSubs = (await must(PREM.c.from("subscriptions").select("user_id"))).map((r) => r.user_id);
   check("user thường chỉ thấy gói CỦA MÌNH", J(pSubs) === J([PREM.id]), J(pSubs));
   check("admin đọc được family_members; user thường (không liên quan) không thấy", (await must(ADM.c.from("family_members").select("member_id"))).length >= 2 && (await must(FREE.c.from("family_members").select("member_id"))).length === 0);
-  const inv = await svc.from("family_invites").insert([{ owner_id: OWN.id }, { owner_id: OWN.id }, { owner_id: OWN.id, expires_at: "2020-01-01T00:00:00Z" }, { owner_id: OWN.id, used_by: M2.id }]);
+  // chèn nhiều dòng: PostgREST điền null (không phải mặc định) cho khoá thiếu → mọi dòng phải đủ cột
+  const inv = await svc.from("family_invites").insert([
+    { owner_id: OWN.id, expires_at: FUTURE, used_by: null }, { owner_id: OWN.id, expires_at: FUTURE, used_by: null },
+    { owner_id: OWN.id, expires_at: "2020-01-01T00:00:00Z", used_by: null }, { owner_id: OWN.id, expires_at: FUTURE, used_by: M2.id },
+  ]);
   check("(chuẩn bị) tạo 4 link mời: 2 còn hạn, 1 hết hạn, 1 đã dùng", !inv.error, inv.error?.message);
   check("admin KHÔNG đọc được bảng family_invites (mã mời không lộ cho admin)", (await must(ADM.c.from("family_invites").select("code"))).length === 0);
 
