@@ -26,6 +26,9 @@ async function AutoOpen({ searchParams }: { searchParams: PageProps<"/welcome">[
   return mode ? <AutoOpenAuth mode={mode} next={safeNext(q.next)} /> : null;
 }
 
+// trang chủ của khách (URL thật là `/`): canonical riêng; og:url đã có ở root layout, trang con tự đặt url của mình
+export const metadata = { alternates: { canonical: "/" } };
+
 export default function Welcome(props: PageProps<"/welcome">) {
   return (
     <div className="p-5">

@@ -25,6 +25,7 @@ try {
   check("Open Graph: type / site_name / locale / title / description", meta(home.html, "og:type") === "website" && meta(home.html, "og:site_name") === "Hone" && meta(home.html, "og:locale") === "en_US" && meta(home.html, "og:title") === "Hone — Music for everyone" && !!meta(home.html, "og:description"));
   check("Open Graph: ảnh 1200×630 URL tuyệt đối", /^https?:\/\//.test(meta(home.html, "og:image") ?? "") && meta(home.html, "og:image:width") === "1200" && meta(home.html, "og:image:height") === "630");
   check("Twitter: summary_large_image + ảnh", meta(home.html, "twitter:card") === "summary_large_image" && /^https?:\/\//.test(meta(home.html, "twitter:image") ?? ""));
+  check("og:url + canonical trỏ về trang chủ (Messenger / Zalo cần og:url)", /^https?:\/\/[^/]+\/?$/.test(meta(home.html, "og:url") ?? "") && /<link rel="canonical" href="https?:\/\/[^/"]+\/?"/.test(home.html), meta(home.html, "og:url"));
   check("robots index,follow ở trang chủ", meta(home.html, "robots") === "index, follow");
   check("icon svg + apple-touch-icon + manifest", /<link rel="icon" href="\/icon\.svg/.test(home.html) && /<link rel="apple-touch-icon" href="\/apple-icon/.test(home.html) && home.html.includes('<link rel="manifest" href="/manifest.webmanifest"'));
   check("không còn favicon.ico mặc định của Next", !home.html.includes("favicon.ico"));
