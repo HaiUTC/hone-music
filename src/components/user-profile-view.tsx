@@ -1,3 +1,4 @@
+import BlendButton from "@/components/blend-button";
 import Cover from "@/components/cover";
 import ExpandableCardRow from "@/components/expandable-card-row";
 import LogoMark from "@/components/logo-mark";
@@ -6,18 +7,21 @@ import TrackList from "@/components/track-list";
 import type { ListTrack } from "@/domain/types";
 
 type Props = {
+  id: string;
   name: string;
   image: string | null;
   /** tài khoản admin: hiện logo Hone thay ảnh đại diện */
   hone?: boolean;
   /** đang xem hồ sơ của chính mình → có nút "…" sửa tên / avatar */
   isMe: boolean;
+  /** người xem có Premium không (nút Blend) */
+  viewerPremium: boolean;
   playlists: { id: string; name: string; image: string | null }[];
   tracks: ListTrack[];
 };
 
 /** Trang profile user (kiểu Spotify): avatar tròn, "Profile", tên to, số playlist công khai, hàng Public Playlists. Nhạc AI (Suno) chỉ hiện khi có bài. */
-export default function UserProfileView({ name, image, hone, isMe, playlists, tracks }: Props) {
+export default function UserProfileView({ id, name, image, hone, isMe, viewerPremium, playlists, tracks }: Props) {
   return (
     <>
       <div className="flex items-end gap-6 bg-gradient-to-b from-[#4a4a4a] to-transparent p-6 pt-16">
@@ -29,6 +33,7 @@ export default function UserProfileView({ name, image, hone, isMe, playlists, tr
         </div>
       </div>
       {isMe && !hone && <div className="flex items-center px-6 py-4"><ProfileActions name={name} avatar={image} /></div>}
+      {!isMe && !hone && <div className="flex items-start px-6 py-4"><BlendButton targetId={id} name={name} premium={viewerPremium} /></div>}
       <div className="px-4">
         <ExpandableCardRow title="Public Playlists" items={playlists.map((p) => ({ id: p.id, title: p.name, subtitle: `By ${name}`, href: `/playlist/${p.id}`, image: p.image }))} />
       </div>

@@ -1,8 +1,8 @@
 // Supabase GIẢ (trong bộ nhớ) cho test use-case: không DB thật, không mạng. Đủ cho các chuỗi
-//   from(t).select().eq().in().gte().overlaps().order().limit().maybeSingle()  (await trực tiếp được)  và  rpc(name, args).
+//   from(t).select().eq().in().gte().gt().lte().overlaps().order().limit().maybeSingle()  (await trực tiếp được)  và  rpc(name, args).
 // Bảng = mảng object thường. Cột join `artists(name)` thì cứ để sẵn object `artists` trong hàng.
 // `rpc`: truyền vào object { tên: (args, db) => rows }.  `fail`: { tên bảng: "thông báo lỗi" } → truy vấn bảng đó trả error.
-export function fakeSb(db, { rpc = {}, fail = {}, noDelete = [] } = {}) {
+export function fakeSb(db, { rpc = {}, fail = {}, noDelete = [], defaults = {} } = {}) {
   const calls = [];
   return {
     db, calls,
@@ -13,9 +13,14 @@ export function fakeSb(db, { rpc = {}, fail = {}, noDelete = [] } = {}) {
         const failMsg = typeof fail[name] === "object" ? fail[name][mode] : mode === "select" ? fail[name] : null;
         if (failMsg) return { data: null, error: { message: failMsg } };
         if (mode === "insert") {
-          const rows = [].concat(payload).map((r, i) => ({ id: r.id ?? `${name}-${(db[name] ?? []).length + i + 1}`, ...r }));
+          const rows = [].concat(payload).map((r, i) => ({ id: r.id ?? `${name}-${(db[name] ?? []).length + i + 1}`, ...(defaults[name]?.(i) ?? {}), ...r }));
           db[name] = [...(db[name] ?? []), ...rows];
           return { data: single ? rows[0] : rows, error: null };
+        }
+        if (mode === "update") {
+          const hit = (db[name] ?? []).filter((r) => f.every((p) => p(r)));
+          hit.forEach((r) => Object.assign(r, payload));
+          return { data: hit.map((r) => ({ ...r })), error: null };
         }
         if (mode === "delete" && noDelete.includes(name)) return { data: [], error: null }; // như RLS không có policy xoá: 0 dòng, KHÔNG lỗi
         if (mode === "delete") {
@@ -33,12 +38,15 @@ export function fakeSb(db, { rpc = {}, fail = {}, noDelete = [] } = {}) {
         eq: (k, v) => (f.push((r) => r[k] === v), q),
         in: (k, list) => (f.push((r) => list.includes(r[k])), q),
         gte: (k, v) => (f.push((r) => r[k] >= v), q),
+        gt: (k, v) => (f.push((r) => r[k] > v), q),
+        lte: (k, v) => (f.push((r) => r[k] <= v), q),
         overlaps: (k, arr) => (f.push((r) => Array.isArray(r[k]) && r[k].some((x) => arr.includes(x))), q),
         order: (k, o = {}) => ((order = { k, asc: o.ascending !== false }), q),
         limit: (n) => ((max = n), q),
         maybeSingle: async () => ((one = true), run()),
         single: () => ((single = true), q),
         insert: (rows) => ((mode = "insert"), (payload = rows), q),
+        update: (rows) => ((mode = "update"), (payload = rows), q),
         delete: () => ((mode = "delete"), q),
         then: (res, rej) => Promise.resolve(run()).then(res, rej),
       };

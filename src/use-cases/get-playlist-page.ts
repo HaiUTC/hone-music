@@ -27,9 +27,11 @@ export async function getPlaylistPage(id: string) {
 
   // bài mà user không được xem (vd. bài Suno private của người khác) bị RLS ẩn → bỏ qua
   // lưu playlist (chỉ nghe): chỉ có nghĩa với người không phải thành viên xem playlist công khai
-  const [{ data: save }, { data: saves }] = await Promise.all([
+  const [{ data: save }, { data: saves }, { data: blend }] = await Promise.all([
     user && !isMember ? sb.from("saved_playlists").select("playlist_id").eq("user_id", user.id).eq("playlist_id", id).maybeSingle() : Promise.resolve({ data: null }),
     sb.rpc("playlist_save_count", { pid: id }),
+    // playlist này là Blend? (RLS: chỉ hai người trong Blend đọc được hàng; chưa chạy migration 0013 → lỗi → coi như không phải Blend)
+    sb.from("blends").select("match_percent").eq("playlist_id", id).maybeSingle(),
   ]);
 
   const trackRows = (rows ?? []).flatMap((r) => { const t = (Array.isArray(r.tracks) ? r.tracks[0] : r.tracks) as TrackJoin | null; return t ? [{ ...t, added_at: r.added_at as string }] : []; });
@@ -48,6 +50,7 @@ export async function getPlaylistPage(id: string) {
     canSave: !!user && !isMember && (p.is_public as boolean),
     saved: !!save,
     saves: Number(saves ?? 0),
+    blend: blend ? { matchPercent: (blend.match_percent as number | null) ?? null } : null,
     totalSeconds: tracks.reduce((sum, t) => sum + t.duration, 0),
     tracks,
   };
