@@ -7,10 +7,21 @@ export function fakeSb(db, { rpc = {}, fail = {} } = {}) {
   return {
     db, calls,
     from(name) {
-      const f = []; let order = null, max = Infinity, one = false;
+      const f = []; let order = null, max = Infinity, one = false, mode = "select", payload = null, single = false;
       const run = () => {
-        calls.push(name);
-        if (fail[name]) return { data: null, error: { message: fail[name] } };
+        calls.push(mode === "select" ? name : `${mode}:${name}`);
+        const failMsg = typeof fail[name] === "object" ? fail[name][mode] : mode === "select" ? fail[name] : null;
+        if (failMsg) return { data: null, error: { message: failMsg } };
+        if (mode === "insert") {
+          const rows = [].concat(payload).map((r, i) => ({ id: r.id ?? `${name}-${(db[name] ?? []).length + i + 1}`, ...r }));
+          db[name] = [...(db[name] ?? []), ...rows];
+          return { data: single ? rows[0] : rows, error: null };
+        }
+        if (mode === "delete") {
+          const gone = (db[name] ?? []).filter((r) => f.every((p) => p(r)));
+          db[name] = (db[name] ?? []).filter((r) => !gone.includes(r));
+          return { data: gone, error: null };
+        }
         let rows = (db[name] ?? []).filter((r) => f.every((p) => p(r)));
         if (order) rows = [...rows].sort((a, b) => (a[order.k] < b[order.k] ? 1 : a[order.k] > b[order.k] ? -1 : 0) * (order.asc ? -1 : 1));
         rows = rows.slice(0, max);
@@ -25,6 +36,9 @@ export function fakeSb(db, { rpc = {}, fail = {} } = {}) {
         order: (k, o = {}) => ((order = { k, asc: o.ascending !== false }), q),
         limit: (n) => ((max = n), q),
         maybeSingle: async () => ((one = true), run()),
+        single: () => ((single = true), q),
+        insert: (rows) => ((mode = "insert"), (payload = rows), q),
+        delete: () => ((mode = "delete"), q),
         then: (res, rej) => Promise.resolve(run()).then(res, rej),
       };
       return q;

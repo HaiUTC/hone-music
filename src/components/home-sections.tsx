@@ -1,8 +1,10 @@
 import Link from "next/link";
 import { connection } from "next/server";
+import { Suspense } from "react";
 import { Heart } from "@phosphor-icons/react/dist/ssr";
 import CardRow from "@/components/card-row";
 import Cover from "@/components/cover";
+import MadeForYou from "@/components/made-for-you";
 import { mediaUrl } from "@/infra/media";
 import { listArtists } from "@/use-cases/list-artists";
 import { listFeaturedPlaylists } from "@/use-cases/list-featured-playlists";
@@ -27,6 +29,7 @@ export default async function HomeSections() {
           </Link>
         ))}
       </div>
+      <Suspense fallback={null}><MadeForYou /></Suspense>
       <CardRow title="Featured playlists" items={featured.map((p) => ({ id: p.id, title: p.name, subtitle: "Playlist", href: `/playlist/${p.id}`, image: p.image }))} />
       <CardRow title="Artists" items={artists.map((a) => ({ id: a.id, title: a.name, subtitle: "Artist", href: `/artist/${a.id}`, image: mediaUrl(a.image_key), round: true }))} />
     </>

@@ -3,6 +3,8 @@ import { aiConfigured, aiModels, chatJson, embed } from "@/infra/ai";
 import { normalizeQuery } from "@/use-cases/embed-text";
 import { queryCache } from "@/use-cases/semantic-search";
 import { buildIntentUser, DEFAULT_INTENT, MOOD_INTENT_SYSTEM, validateIntent } from "./mood-intent";
+import { buildNamingUser, NAMING_SYSTEM, validateNaming } from "./ai-playlist-input";
+import type { NamingAi } from "./ai-playlist";
 import type { QueueAi } from "./mood-queue";
 
 /** AI thật cho hàng đợi mood. Chưa cấu hình → ai = null (mood queue rơi về tìm theo từ khoá). Dùng chung cache embedding của search. */
@@ -22,4 +24,10 @@ export function queueAi(): { model: string; ai: QueueAi | null } {
       },
     },
   };
+}
+
+/** AI đặt tên playlist. Chưa cấu hình → null (dùng tên mặc định). */
+export function namingAi(): NamingAi | null {
+  if (!aiConfigured()) return null;
+  return (prompt, titles) => chatJson({ system: NAMING_SYSTEM, user: buildNamingUser(prompt, titles), maxTokens: 200 }, validateNaming, { timeoutMs: 10_000, maxRetries: 1 });
 }

@@ -3,9 +3,12 @@
 import { usePathname } from "next/navigation";
 import { useRef, useState } from "react";
 import { useFormStatus } from "react-dom";
-import { MusicNotesPlus, Plus, X } from "@phosphor-icons/react/dist/ssr";
+import { Lock, MusicNotesPlus, Plus, Sparkle, X } from "@phosphor-icons/react/dist/ssr";
 import { createPlaylist } from "@/app/(app)/playlist/actions";
+import AiPlaylistModal from "@/components/ai-playlist-modal";
 import { useDismiss } from "@/hooks/use-dismiss";
+import { useEntitlement } from "@/stores/entitlement-store";
+import { useUpgrade } from "@/stores/upgrade-store";
 
 function PlaylistItem() {
   const { pending } = useFormStatus();
@@ -20,11 +23,14 @@ function PlaylistItem() {
   );
 }
 
-/** Nút "Create" ở sidebar → popover (hiện chỉ có Playlist). Tự đóng khi chuyển trang. */
+/** Nút "Create" ở sidebar → popover (Playlist, AI playlist). Tự đóng khi chuyển trang. */
 export default function CreateMenu() {
   const pathname = usePathname();
   const [openAt, setOpenAt] = useState<string | null>(null);
   const open = openAt === pathname;
+  const [ai, setAi] = useState(false);
+  const isPremium = useEntitlement((s) => s.isPremium);
+  const showUpgrade = useUpgrade((s) => s.show);
   const box = useRef<HTMLDivElement>(null);
 
   useDismiss(box, open, () => setOpenAt(null));
@@ -38,8 +44,17 @@ export default function CreateMenu() {
       {open && (
         <div className="absolute top-full left-0 z-30 mt-2 w-80 rounded-lg bg-[#282828] p-2 shadow-2xl shadow-black/60">
           <form action={createPlaylist}><PlaylistItem /></form>
+          <button type="button" title={isPremium === false ? "Premium only" : undefined} onClick={() => { setOpenAt(null); if (isPremium === false) showUpgrade("AI playlists are for Premium members."); else setAi(true); }}
+            className={`flex w-full items-center gap-3 rounded-md p-2 text-left ${isPremium === false ? "cursor-not-allowed opacity-45" : "hover:bg-white/10"}`}>
+            <span className="flex size-12 shrink-0 items-center justify-center rounded-full bg-white/10"><Sparkle size={24} /></span>
+            <span>
+              <p className="flex items-center gap-1.5 font-bold">AI playlist{isPremium === false && <Lock size={14} weight="fill" />}</p>
+              <p className="text-sm text-muted">Describe a mood, get a playlist</p>
+            </span>
+          </button>
         </div>
       )}
+      {ai && <AiPlaylistModal onClose={() => setAi(false)} />}
     </div>
   );
 }
