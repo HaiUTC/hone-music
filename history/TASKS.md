@@ -1,7 +1,7 @@
 # TASKS — Spotify-clone (budget 30h)
 
 Mỗi phần có: **Thông tin** (link tới file plan riêng) và **Task** (checkbox). Khi làm: `[ ]` chưa làm · `[~]` đang làm · `[x]` xong (ghi cách verify ở LOG.md).
-Tiến độ (2026-12-04): A–E xong (trừ deploy Cloudflare); F xong (F1–F4, chờ Alex thử F4); còn G (Suno), H (hoàn thiện); còn G (Suno), H (hoàn thiện) + các mục nợ cuối file.
+Tiến độ (2026-12-04): A–E xong (trừ deploy Cloudflare); F xong (F1–F4, chờ Alex thử F4); I xong (chờ Alex xem); còn G (Suno), H (hoàn thiện), J (việc nhỏ), **K (Premium, mới 2026-12-04)** + các mục nợ cuối file.
 
 ---
 
@@ -89,6 +89,23 @@ Tiến độ (2026-12-04): A–E xong (trừ deploy Cloudflare); F xong (F1–F4
 - [x] I3 (code xong, lint + build sạch, `test-format-duration` 21 + `test-saved-playlists` 47 check ALL PASS sau khi Alex chạy `0007`; chờ Alex xem bằng mắt) Nút "+" lưu playlist public / của admin vào Library (chỉ nghe, không sửa); Library trộn playlist của mình + đã lưu; header playlist hiện **số saves** + **tổng thời lượng** (`1,362 saves • 31 songs, 2 hr 7 min`)
 - [x] I2 (`test-follow` 27 + `test-admin-artists` 44 + `test-artist-input` 25 + `test-cover-image` 13; chờ Alex xem bằng mắt) Nút Follow / Following cạnh Play trên trang nghệ sĩ → nghệ sĩ vào Library; nghệ sĩ có 3 ảnh (avatar, cover, about_cover) + modal admin 3 ô ảnh; hero banner + About dùng ảnh riêng (fallback avatar)
 - [x] I1 (`test-profile` 30 + `test-profile-input` 8; chờ Alex xem bằng mắt) Profile user: bỏ bánh răng, ba chấm → popover Edit profile (tên + avatar, upload R2); khối Public Playlists; avatar thật ở menu header
+
+## J. Việc nhỏ chờ làm (Alex ghi 2026-12-04, chưa làm)
+- [ ] J1 Lỗi: trang **invite playlist** (`/invite/[code]`) không hiện ảnh bìa của playlist (xem `get-invite.ts` + `invite/[code]/page.tsx`)
+- [ ] J2 Chuột phải vào bài hát → popover (Add to queue, Add to playlist), ở mọi danh sách bài (`TrackList`, kết quả tìm kiếm, queue…); dùng lại logic "Add to queue" / popover "Add to playlist" có sẵn của nút ba chấm
+
+## K. Premium (highend) — gói trả phí thật + lớp AI (7 plan chi tiết, Alex duyệt xong 2026-12-04; **chưa viết code**)
+**Mục lục + quyết định + thứ tự:** [plans/premium-plan.md](plans/premium-plan.md). Mỗi plan có file riêng (kiến trúc, SQL, file cần sửa, test, việc của Alex). Đã chốt chung: Stripe **sandbox**; nhạc bản quyền **chỉ Premium** (bucket private + Cloudflare Worker `stream-music.honetrade.com`); Individual $12.9/th, $129/năm; Family $24.9/th, $249/năm (tối đa 4 người); không dùng thử; AI = **OpenAI** (4 biến `AI_*`), không Claude, **không có hạn mức AI**; Suno **làm sau cùng**.
+- [ ] **Plan 1 — Billing + nhạc bản quyền + Family** ([premium-billing-licensing.md](plans/premium-billing-licensing.md), ≈14h): `0008`/`0009`/`0009b`, Stripe Checkout + Portal + webhook, `/api/stream/[id]`, Worker `hone-stream`, `<PremiumGate>`, 3 bài Premium (Lạ Lùng, Đông kiếm em, In Love)
+- [ ] **Plan 2 — Thống kê lượt nghe + chia sẻ** ([premium-stats-share.md](plans/premium-stats-share.md), ≈13.5h): `play_events` (≥60s), `share_events` (người đăng nhập mở link `?ref=`), `admin_audit`, hàm `stats_*`, nút Share track / artist, tham số `source`
+- [ ] **Plan 3 — Search thông minh + gắn mood** ([premium-ai-search.md](plans/premium-ai-search.md), ≈20h): bỏ dấu + lyric + sai chính tả (mọi user), search ngữ nghĩa (mọi user, không credit), `track_ai_tags`, embedding 1536 chiều; backfill 10 bài đã cho phép
+- [ ] **Plan 4 — Hàng đợi & playlist thông minh** ([premium-smart-queue.md](plans/premium-smart-queue.md), ≈27h): Autoplay, mood queue, Daily Mix, AI Playlist, Release Radar (Free), Blend (người kia phải chấp nhận). **AI DJ đã bỏ**
+- [ ] **Plan 6 — Giao diện player** ([premium-player-ui.md](plans/premium-player-ui.md), ≈22h): menu bài / chuột phải (= J2), queue kéo thả + Autoplay + chip mood, lyrics toàn màn hình, dịch lyrics, About this song
+- [ ] **Plan 7 — Admin Analytics + công cụ quản trị + Wrapped trong hồ sơ** ([premium-analytics-wrapped.md](plans/premium-analytics-wrapped.md), ≈22h): không còn AI insight / người nghe nhiều nhất / thẻ chia sẻ
+- [ ] **Cổng production K15 (bắt buộc trước khi Stripe live):** Vercel Pro, R2 Custom Domain + CORS, Sentry + analytics, Terms / Privacy / Refund (nêu admin xem được lịch sử nghe, lyric gửi tới nhà cung cấp AI), CSP, DMARC, a11y, dọn H5 + J1
+- [ ] **Suno (K7, làm cuối cùng)** — xem [suno-plan.md](plans/suno-plan.md)
+- ⏸ **Plan 5 — Playback engine** ([premium-playback-engine.md](plans/premium-playback-engine.md), ≈19h): **TẠM DỪNG** theo Alex, chưa tính vào 48h (gapless, prefetch, crossfade, normalize, sleep timer; EQ để sau nữa)
+- **Backlog (chưa lên plan):** Listen Together, PWA offline, Lossless, EQ
 
 ---
 
