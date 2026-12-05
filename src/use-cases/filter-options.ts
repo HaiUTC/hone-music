@@ -1,5 +1,8 @@
-/** Bỏ dấu + hạ chữ thường để tìm không phân biệt hoa thường / dấu ("vu" khớp "Vũ", "dang" khớp "Đặng"). */
-export const fold = (s: string) => s.normalize("NFD").replace(/\p{M}/gu, "").replace(/đ/gi, "d").toLowerCase().trim();
+/**
+ * Bỏ dấu + hạ chữ thường + gộp khoảng trắng để tìm không phân biệt hoa thường / dấu ("vu" khớp "Vũ", "dang" khớp "Đặng").
+ * PHẢI khớp hàm SQL `public.fold_text` (supabase/migrations/0011_search_base.sql): cùng bảng ca kiểm ở scripts/lib/fold-cases.mjs.
+ */
+export const fold = (s: string) => s.normalize("NFD").replace(/\p{M}/gu, "").replace(/đ/gi, "d").toLowerCase().replace(/\s+/g, " ").trim();
 
 /** Lọc danh sách theo ô tìm: khớp ở đầu từ nào đó thì xếp trước, khớp ở giữa xếp sau; giữ nguyên thứ tự gốc trong từng nhóm. */
 export function filterOptions<T extends { label: string }>(options: T[], query: string): T[] {

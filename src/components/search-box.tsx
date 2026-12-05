@@ -5,14 +5,16 @@ import { useEffect, useRef, useState } from "react";
 import { MagnifyingGlass, Play, X } from "@phosphor-icons/react/dist/ssr";
 import Cover from "@/components/cover";
 import { useUserId } from "@/hooks/use-user-id";
+import { useEntitlement } from "@/stores/entitlement-store";
 import { usePlayer } from "@/stores/player-store";
+import { isLocked } from "@/use-cases/is-locked";
 import { addRecent, clearRecents, getRecents, removeRecent } from "@/stores/recent-searches";
 import type { ListTrack } from "@/domain/types";
 import type { Hit } from "@/use-cases/search";
 
 const LABEL = { artist: "Artist", song: "Song", playlist: "Playlist" };
 const sub = (h: Hit) => (h.kind === "artist" ? "Artist" : `${LABEL[h.kind]} • ${h.subtitle}`);
-const canPlay = (h: Hit) => (h.kind === "song" ? !!h.track?.src : h.kind === "artist");
+const canPlay = (h: Hit, premium: boolean | null) => (h.kind === "song" ? !!h.track?.src && !isLocked(h.track, premium) : h.kind === "artist");
 
 /**
  * Ô tìm kiếm ở header.
@@ -24,6 +26,7 @@ const canPlay = (h: Hit) => (h.kind === "song" ? !!h.track?.src : h.kind === "ar
 export default function SearchBox() {
   const router = useRouter();
   const userId = useUserId();
+  const isPremium = useEntitlement((s) => s.isPremium);
   const [value, setValue] = useState(useSearchParams().get("q") ?? "");
   const [open, setOpen] = useState(false);
   const [found, setFound] = useState<{ q: string; hits: Hit[] }>({ q: "", hits: [] });
@@ -61,11 +64,11 @@ export default function SearchBox() {
   const playHit = async (h: Hit) => {
     if (userId) addRecent(userId, h).then(setRecents);
     if (h.kind === "song") {
-      if (h.track?.src) usePlayer.getState().play([h.track], 0);
+      if (h.track?.src) usePlayer.getState().play([h.track], 0, { type: "search" });
     } else if (h.kind === "artist") {
       try {
         const tracks: ListTrack[] = await (await fetch(`/api/tracks?artist=${h.id}`)).json();
-        usePlayer.getState().play(tracks.filter((t) => t.src), 0);
+        usePlayer.getState().play(tracks.filter((t) => t.src), 0, { type: "search" });
       } catch {}
     }
   };
@@ -132,15 +135,17 @@ export default function SearchBox() {
           <ul id="search-suggestions" role="listbox">
             {items.map((h, i) => (
               <li key={`${h.kind}-${h.id}`} role="option" aria-selected={i === active} onMouseEnter={() => setActive(i)}
-                className={`group relative flex items-center rounded-md ${i === active ? "bg-white/10" : ""}`}>
+                title={h.kind === "song" && isLocked(h.track, isPremium) ? "Premium only" : undefined}
+                className={`group relative flex items-center rounded-md ${h.kind === "song" && isLocked(h.track, isPremium) ? "opacity-45" : i === active ? "bg-white/10" : ""}`}>
                 <button type="button" onMouseDown={(e) => e.preventDefault()} onClick={() => pick(h)} className="flex min-w-0 flex-1 items-center gap-3 p-2 text-left">
                   <Cover src={h.image} round={h.kind === "artist"} person={h.kind === "artist"} className="size-12 shrink-0" />
                   <span className="min-w-0">
                     <p className="truncate">{h.title}</p>
                     <p className="truncate text-sm text-muted">{sub(h)}</p>
+                    {h.match?.kind === "lyric" && <p className="truncate text-xs text-muted"><span className="mr-1 font-bold uppercase tracking-wide">Lyrics</span>“{h.match.text}”</p>}
                   </span>
                 </button>
-                {canPlay(h) && (
+                {canPlay(h, isPremium) && (
                   <button type="button" aria-label={`Play ${h.title}`} onMouseDown={(e) => e.preventDefault()} onClick={() => playHit(h)}
                     className={`absolute top-2 left-2 flex size-12 items-center justify-center bg-black/55 text-white opacity-0 group-hover:opacity-100 focus-visible:opacity-100 ${h.kind === "artist" ? "rounded-full" : "rounded"} ${i === active ? "opacity-100" : ""}`}>
                     <Play weight="fill" size={22} />

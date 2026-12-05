@@ -18,7 +18,7 @@ async function Results({ searchParams }: { searchParams: PageProps<"/search">["s
   const type = TYPES.some(([t]) => t === one(sp.type)) ? one(sp.type) : "all";
   if (!q) return <p className="p-6 text-muted">Search for songs, artists and playlists.</p>;
 
-  const { hits, top, topTracks, featuring } = await search(q);
+  const { hits, top, topTracks, featuring, didYouMean } = await search(q);
   const of = (kind: string) => hits.filter((h) => h.kind === kind);
   // top là nghệ sĩ → liệt kê luôn bài của họ ngay dưới, rồi tới các kết quả còn lại
   const artistSongs = top?.kind === "artist" ? topTracks.slice(0, 10).map(trackToHit) : [];
@@ -35,10 +35,16 @@ async function Results({ searchParams }: { searchParams: PageProps<"/search">["s
         ))}
       </nav>
 
+      {didYouMean && (
+        <p className="mb-4 px-1 text-sm text-muted">
+          Did you mean <Link href={`/search?q=${encodeURIComponent(didYouMean)}`} className="font-bold text-white hover:underline">{didYouMean}</Link>?
+        </p>
+      )}
+
       {!hits.length ? (
         <p className="p-2 text-xl font-bold">No results found for &quot;{q}&quot;</p>
       ) : type === "songs" ? (
-        <TrackList tracks={of("song").map((h) => h.track!)} heading="Songs" max={30} />
+        <TrackList tracks={of("song").map((h) => h.track!)} heading="Songs" max={30} source={{ type: "search" }} />
       ) : type === "artists" ? (
         <CardRow wrap title="Artists" items={of("artist").map((h) => ({ id: h.id, title: h.title, subtitle: "Artist", href: h.href, image: h.image, round: true }))} />
       ) : type === "playlists" ? (
