@@ -34,3 +34,18 @@ export function onlyNew<T extends { id: string }>(queue: readonly { id: string }
   const seen = new Set(queue.map((t) => t.id));
   return tracks.filter((t) => (seen.has(t.id) ? false : (seen.add(t.id), true)));
 }
+
+/** Thay MỌI bài sắp phát bằng `tracks` (giữ nguyên các bài đã qua và bài đang phát). Bỏ bài trùng nhau và chính bài đang phát; cắt theo `QUEUE_MAX`. */
+export function replacedNext<T extends { id: string }>(queue: readonly T[], index: number, tracks: readonly T[]): T[] {
+  const keep = queue.slice(0, Math.min(Math.max(index + 1, 0), queue.length));
+  const current = keep[index]?.id;
+  const seen = new Set<string>(current ? [current] : []);
+  const fresh = tracks.filter((t) => (seen.has(t.id) ? false : (seen.add(t.id), true)));
+  return [...keep, ...fresh.slice(0, room(keep))];
+}
+
+/** Đánh dấu bài do hàng đợi thông minh thêm vào (trả bản sao, không sửa đối tượng gốc). */
+export const asSmart = <T extends object>(tracks: readonly T[]): (T & { smart: true })[] => tracks.map((t) => ({ ...t, smart: true as const }));
+
+/** Nguồn phát để thống kê: bài do hàng đợi thông minh thêm vào luôn là `queue`; còn lại theo nguồn của cả hàng đợi (có thể null). */
+export const sourceOf = <S>(track: { smart?: boolean } | null | undefined, source: S | null): S | { type: "queue" } | null => (track?.smart ? { type: "queue" } : source);

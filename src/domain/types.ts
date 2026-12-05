@@ -22,7 +22,7 @@ export type Playlist = {
 };
 
 /** Bài hát đã resolve URL, sẵn sàng đưa vào player. */
-export type PlayerTrack = { id: string; title: string; artist: string; artistHref: string; cover: string | null; src: string; /** Chỉ có khi "premium" (free = bỏ trống). Chỉ để UX khoá bài; server mới chặn thật. */ access?: "premium" };
+export type PlayerTrack = { id: string; title: string; artist: string; artistHref: string; cover: string | null; src: string; /** Chỉ có khi "premium" (free = bỏ trống). Chỉ để UX khoá bài; server mới chặn thật. */ access?: "premium"; /** Bài do hàng đợi thông minh (autoplay / mood) thêm vào: nguồn phát ghi là `queue`, bất kể hàng đợi gốc phát từ đâu. */ smart?: true };
 
 /** Một dòng trong danh sách bài (trang nghệ sĩ / playlist). `src` rỗng = chưa phát được. */
 /** addedAt: thời điểm thêm vào playlist / thích (chỉ có ở danh sách playlist & Liked Songs). */

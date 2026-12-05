@@ -1,5 +1,6 @@
 import { Suspense } from "react";
 import AddPanel from "@/components/add-panel";
+import AutoplayBridge from "@/components/autoplay-bridge";
 import AppHeader from "@/components/app-header";
 import EntitlementLoader from "@/components/entitlement-loader";
 import LikesLoader from "@/components/likes-loader";
@@ -17,6 +18,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
     <div className="flex h-dvh flex-col overflow-hidden">
       <LikesLoader />
       <EntitlementLoader />
+      <AutoplayBridge />
       <AppHeader />
       <div className="flex min-h-0 flex-1 gap-2 px-2 pb-2">
         <Sidebar />

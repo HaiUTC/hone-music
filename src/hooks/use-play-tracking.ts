@@ -2,6 +2,7 @@ import { useEffect, type RefObject } from "react";
 import { reportPlay } from "@/lib/track-events";
 import { usePlayer } from "@/stores/player-store";
 import { createPlayTracker } from "@/use-cases/play-tracker";
+import { sourceOf } from "@/use-cases/queue-edit";
 
 /**
  * Đo thời gian nghe thật của `<audio>` và báo server khi một phiên nghe kết thúc (đổi bài / hết bài / đóng tab).
@@ -32,7 +33,7 @@ export function usePlayTracking(audio: RefObject<HTMLAudioElement | null>) {
       const s = usePlayer.getState();
       const t = s.queue[s.index];
       if (!t) return;
-      if (!tracker.active) tracker.start(t.id, a.duration, s.source);
+      if (!tracker.active) tracker.start(t.id, a.duration, sourceOf(t, s.source));
       tracker.progress(a.currentTime, a.duration);
     };
     const onEnded = () => flush(true);

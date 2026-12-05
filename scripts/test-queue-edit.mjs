@@ -1,10 +1,11 @@
 // Sửa hàng đợi (thuần logic): thêm cuối, chèn kế tiếp, kéo đổi chỗ, lọc trùng. Chạy: node scripts/test-queue-edit.mjs (Node >= 22.18)
 import "./lib/ts-alias.mjs";
-const { appended, insertedNext, moved, onlyNew, QUEUE_MAX } = await import("../src/use-cases/queue-edit.ts");
+const { appended, insertedNext, moved, onlyNew, replacedNext, asSmart, sourceOf, QUEUE_MAX } = await import("../src/use-cases/queue-edit.ts");
 
 let fails = 0;
 const check = (n, ok, x = "") => (ok || fails++, console.log(`${ok ? "PASS" : "FAIL"}  ${n}${ok ? "" : "  " + x}`));
 const t = (id) => ({ id });
+const J = (v) => JSON.stringify(v);
 const ids = (q) => q.map((x) => x.id).join();
 const Q = ["a", "b", "c", "d", "e"].map(t);
 
@@ -43,6 +44,19 @@ check("onlyNew: bỏ bài trùng NHAU trong danh sách thêm (giữ lần đầu
 check("onlyNew: hàng đợi rỗng → giữ nguyên danh sách (đã bỏ trùng)", ids(onlyNew([], [t("x"), t("x"), t("y")])) === "x,y");
 check("onlyNew: không sửa đầu vào", (() => { const inc = [t("c"), t("x")]; onlyNew(Q, inc); return ids(inc) === "c,x" && ids(Q) === "a,b,c,d,e"; })());
 check("onlyNew: giữ nguyên các trường khác của bài (trả đúng đối tượng gốc)", (() => { const x = { id: "x", title: "X" }; return onlyNew(Q, [x])[0] === x; })());
+
+// replacedNext (đang phát = index 1 → giữ a, b)
+check("replacedNext: giữ bài đã qua + bài đang phát, thay các bài sau", ids(replacedNext(Q, 1, [t("x"), t("y")])) === "a,b,x,y");
+check("replacedNext: bỏ bài đang phát nếu nằm trong danh sách mới (không phát lại ngay)", ids(replacedNext(Q, 1, [t("x"), t("b"), t("y")])) === "a,b,x,y");
+check("replacedNext: bỏ bài trùng nhau trong danh sách mới", ids(replacedNext(Q, 1, [t("x"), t("y"), t("x")])) === "a,b,x,y");
+check("replacedNext: danh sách mới rỗng → chỉ còn đến bài đang phát (như Clear queue)", ids(replacedNext(Q, 1, [])) === "a,b");
+check("replacedNext: đang ở bài cuối → nối tiếp", ids(replacedNext(Q, 4, [t("x")])) === "a,b,c,d,e,x");
+check("replacedNext: bài ĐÃ QUA được phép xuất hiện lại phía sau", ids(replacedNext(Q, 1, [t("a"), t("x")])) === "a,b,a,x");
+check("replacedNext: không sửa đầu vào; quá QUEUE_MAX thì cắt phần mới", (() => { const c = ids(Q); const r = replacedNext(Q, 1, Array.from({ length: QUEUE_MAX + 50 }, (_, i) => t(`n${i}`))); return ids(Q) === c && r.length === QUEUE_MAX && r.slice(0, 2).map((x) => x.id).join() === "a,b"; })());
+// asSmart / sourceOf
+check("asSmart: gắn smart:true, giữ các trường khác, KHÔNG sửa đối tượng gốc", (() => { const o = { id: "x", title: "X" }; const [s2] = asSmart([o]); return s2.smart === true && s2.title === "X" && o.smart === undefined; })());
+check("sourceOf: bài smart → queue, bất kể nguồn của hàng đợi", J(sourceOf({ smart: true }, { type: "playlist", id: "p" })) === J({ type: "queue" }) && J(sourceOf({ smart: true }, null)) === J({ type: "queue" }));
+check("sourceOf: bài thường → nguồn của hàng đợi (kể cả null); không có bài → nguồn", J(sourceOf({}, { type: "playlist", id: "p" })) === J({ type: "playlist", id: "p" }) && sourceOf({}, null) === null && sourceOf(undefined, null) === null && J(sourceOf(null, { type: "liked" })) === J({ type: "liked" }));
 
 console.log(fails ? `\n${fails} FAIL` : "\nALL PASS");
 process.exit(fails ? 1 : 0);

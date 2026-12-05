@@ -73,6 +73,17 @@ s().move(1, 3); s().move(0, 3); s().move(3, 1); s().move(9, 2); s().move(2, 2);
 check("move: kéo bài đang phát / đã qua / thả vào chỗ đã qua / ngoài phạm vi / cùng chỗ → bỏ qua", s().queue.map((q) => q.id).join() === "a,b,e,c,d" && s().index === 1);
 s().play(q5, 0); s().move(3, 1); s().play(q5, 2); s().move(4, 3);
 check("move: bài đang phát vẫn đúng sau khi kéo ở phía sau", s().queue[s().index].id === "c" && s().queue.map((q) => q.id).join() === "a,b,c,e,d");
+s().play(q5, 1, { type: "playlist", id: "p9" });
+s().append([X("m1"), X("m2")], { unique: true, smart: true });
+check("append smart: bài thêm mang smart:true, bài gốc thì không; source của hàng đợi giữ nguyên", s().queue.filter((q) => q.smart).map((q) => q.id).join() === "m1,m2" && s().queue.slice(0, 5).every((q) => !q.smart) && s().source?.id === "p9");
+check("append smart + unique: bài đã có (a) không thành bài smart", (() => { s().append([X("a"), X("m3")], { unique: true, smart: true }); return s().queue.filter((q) => q.smart).map((q) => q.id).join() === "m1,m2,m3"; })());
+check("replaceNext: thay hết bài sắp phát, giữ a,b; trả số bài sắp phát mới", s().replaceNext([X("n1"), X("n2"), X("n3")], { smart: true }) === 3 && s().queue.map((q) => q.id).join() === "a,b,n1,n2,n3" && s().queue.slice(2).every((q) => q.smart) && s().index === 1 && s().playing);
+check("replaceNext rỗng → chỉ còn đến bài đang phát; trả 0", s().replaceNext([]) === 0 && s().queue.map((q) => q.id).join() === "a,b");
+reset(); check("replaceNext khi hàng đợi rỗng → không làm gì, trả 0", s().replaceNext([X("n1")]) === 0 && s().queue.length === 0);
+s().play(q5, 2); s().replaceNext([X("n1"), X("c")]);
+check("replaceNext không tạo lại bài đang phát (c) phía sau", s().queue.map((q) => q.id).join() === "a,b,c,n1");
+s().play(q5, 0, { type: "playlist", id: "p1" }); s().append([X("m")], { smart: true }); s().play(q5, 0);
+check("play() hàng đợi mới: không còn cờ smart nào", s().queue.every((q) => !q.smart));
 check("append bài PREMIUM cho người Free: vẫn thêm được (bị nhảy qua khi phát, không lỗi)", (() => { ent(false); s().play(q5, 0); const n = s().append([{ ...X("p"), access: "premium" }]); ent(null); return n === 1 && s().queue.at(-1).id === "p"; })());
 
 
