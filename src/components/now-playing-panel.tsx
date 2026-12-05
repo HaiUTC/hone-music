@@ -6,10 +6,11 @@ import Cover from "@/components/cover";
 import LikeButton from "@/components/like-button";
 import { Bar } from "@/components/skeleton";
 import { useArtistInfo } from "@/hooks/use-artist-info";
+import { useTrackAbout } from "@/hooks/use-track-about";
 import { usePlayer } from "@/stores/player-store";
 import { useRightPanel } from "@/stores/right-panel-store";
 
-/** Cột bên phải "Now playing": ảnh bìa lớn, tên bài + nghệ sĩ, thẻ About the artist, thẻ Next in queue. */
+/** Cột bên phải "Now playing": ảnh bìa lớn, tên bài + nghệ sĩ, thẻ About this song (phân tích AI đã lưu), thẻ About the artist, thẻ Next in queue. */
 export default function NowPlayingPanel() {
   const open = useRightPanel((s) => s.panel === "now-playing");
   const close = useRightPanel((s) => s.close);
@@ -31,6 +32,7 @@ function Details() {
   const { queue, index, jump } = usePlayer();
   const track = queue[index], next = queue[index + 1];
   const { info, loading } = useArtistInfo(track.artistHref);
+  const { about, loading: aboutLoading } = useTrackAbout(track.id);
 
   return (
     <>
@@ -43,6 +45,27 @@ function Details() {
         </div>
         <LikeButton trackId={track.id} title={track.title} className="mt-1 shrink-0" />
       </div>
+
+      {aboutLoading && <div className="mt-6 space-y-3 rounded-lg bg-elevated p-4"><Bar className="h-4 w-36" /><Bar className="h-3 w-full" /><Bar className="h-3 w-2/3" /></div>}
+      {about && (
+        <section aria-label="About this song" className="mt-6 rounded-lg bg-elevated p-4">
+          <h3 className="font-bold">About this song</h3>
+          {about.summary && <p className="mt-2 text-sm text-muted">{about.summary}</p>}
+          {(about.moods.length > 0 || about.genres.length > 0) && (
+            <ul aria-label="Mood and genre" className="mt-3 flex flex-wrap gap-1.5">
+              {about.moods.map((m) => <li key={`m-${m}`} className="rounded-full bg-brand/20 px-3 py-1 text-xs font-bold text-brand">{m}</li>)}
+              {about.genres.map((g) => <li key={`g-${g}`} className="rounded-full bg-white/10 px-3 py-1 text-xs font-bold">{g}</li>)}
+            </ul>
+          )}
+          {(about.language || about.themes.length > 0) && (
+            <p className="mt-3 text-xs text-muted">
+              {about.language && <span>Language: <span className="text-white">{about.language}</span></span>}
+              {about.language && about.themes.length > 0 && " · "}
+              {about.themes.length > 0 && <span>Themes: <span className="text-white">{about.themes.join(", ")}</span></span>}
+            </p>
+          )}
+        </section>
+      )}
 
       {loading && <div className="mt-6 space-y-3 rounded-lg bg-elevated p-4"><Bar className="h-4 w-32" /><Bar className="aspect-[4/3] w-full" /><Bar className="h-3 w-2/3" /></div>}
       {info && (info.bio || info.image) && (
