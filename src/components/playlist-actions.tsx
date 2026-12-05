@@ -7,6 +7,7 @@ import EditPlaylistModal from "@/components/edit-playlist-modal";
 import InviteButton from "@/components/invite-button";
 import { useDismiss } from "@/hooks/use-dismiss";
 import { useToast } from "@/hooks/use-toast";
+import { shareEntity } from "@/lib/share";
 
 type Props = {
   id: string; name: string; description: string | null; isPublic: boolean; cover: string | null;
@@ -29,8 +30,7 @@ export default function PlaylistActions(p: Props) {
 
   const share = async () => {
     setMenu(false);
-    try { await navigator.clipboard.writeText(`${location.origin}/playlist/${p.id}`); setToast("Link copied to clipboard"); }
-    catch { setToast("Couldn't copy the link"); }
+    await shareEntity({ type: "playlist", id: p.id, title: p.name }, setToast); // link kèm ?ref=<mình>; toast riêng của trang này
   };
   const togglePublic = async () => {
     setMenu(false);

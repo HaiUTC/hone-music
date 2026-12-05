@@ -10,9 +10,9 @@ const args = new Set(process.argv.slice(2));
 const PORT = Number(process.env.PORT ?? 3100);
 const BASE = process.env.BASE ?? `http://localhost:${PORT}`;
 
-const UNIT = ["add-panel-store", "artist-id", "artist-input", "cover-image", "cover-upload", "featured-cover", "filter-options", "format-duration", "likes-store", "lyrics", "m4a", "mp3", "parse-lrc", "playback-state", "player-store", "playlist-input", "profile-input", "recent-searches", "right-panel-store", "safe-next", "toast-store", "track-upload"];
-const DB = ["rls", "save-track", "lyrics-read", "signup-redirect", "r2", ...(args.has("--with-auth") ? ["auth-signup"] : [])]; // Supabase / R2 thật, không cần server
-const APP = ["guard", "pages", "cover-flow", "tracks-by-ids", "artist-info", "admin-users", "admin-artists", "admin-tracks", "admin-playlists", "hone-identity", "saved-playlists", "follow", "profile", "metadata"]; // cần app đang chạy
+const UNIT = ["add-panel-store", "artist-id", "artist-input", "cover-image", "cover-upload", "featured-cover", "filter-options", "format-duration", "likes-store", "lyrics", "m4a", "mp3", "parse-lrc", "playback-state", "player-store", "playlist-input", "profile-input", "recent-searches", "right-panel-store", "safe-next", "toast-store", "track-upload", "premium-status", "stripe-plans", "family-rules", "stripe-event-map", "authorize-stream", "is-locked", "stream-token", "stream-worker", "track-key-access", "track-src", "play-tracker", "play-event-input", "share-link", "stats-range", "fold-parity", "ai-json", "ai-tags-validate", "lyric-chunks", "embed-text", "rrf", "search-rank", "query-embed-cache", "ai-quota-limits", "migration-dim", "ai-client", "index-track-ai", "reindex-input"];
+const DB = ["rls", "save-track", "lyrics-read", "signup-redirect", "r2", "entitlements", "family", "events", "search-db", ...(args.has("--with-auth") ? ["auth-signup"] : [])]; // Supabase / R2 thật, không cần server
+const APP = ["guard", "pages", "cover-flow", "tracks-by-ids", "artist-info", "admin-users", "admin-artists", "admin-tracks", "admin-playlists", "hone-identity", "saved-playlists", "follow", "profile", "metadata", "billing-webhook", "premium-stream"]; // cần app đang chạy
 
 const open = () => new Promise((ok) => { const s = createConnection(PORT, "127.0.0.1"); s.on("connect", () => { s.destroy(); ok(true); }); s.on("error", () => ok(false)); });
 const run = (name) => new Promise((ok) => {

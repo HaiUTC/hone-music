@@ -13,6 +13,14 @@ export const artistMeta = cache(async (id: string): Promise<PageMeta | null> => 
   return data && { title: data.name, description: clip(data.bio) ?? `Listen to ${data.name} on Hone.`, image: mediaUrl(data.image_key) };
 });
 
+export const trackMeta = cache(async (id: string): Promise<PageMeta | null> => {
+  const { data } = await (await supabaseServer()).from("tracks").select("title,cover_key,artist_id,owner_id,artists(name)").eq("id", id).maybeSingle();
+  if (!data) return null;
+  const a = Array.isArray(data.artists) ? data.artists[0] : data.artists;
+  const by = a?.name ? ` by ${a.name}` : "";
+  return { title: a?.name ? `${data.title} • ${a.name}` : data.title, description: `Listen to ${data.title}${by} on Hone.`, image: mediaUrl(data.cover_key) };
+});
+
 export const playlistMeta = cache(async (id: string): Promise<PageMeta | null> => {
   const { data } = await (await supabaseServer()).from("playlists").select("name,description,cover_key").eq("id", id).maybeSingle();
   return data && { title: data.name, description: clip(data.description) ?? `Playlist ${data.name} on Hone.`, image: mediaUrl(data.cover_key) };
@@ -24,7 +32,7 @@ export const userMeta = cache(async (id: string): Promise<PageMeta | null> => {
 });
 
 /** PageMeta → Metadata (title, description, Open Graph + Twitter có ảnh nếu có). Không tìm thấy → noindex. */
-export function toMetadata(m: PageMeta | null, path: string, type: "profile" | "music.playlist"): Metadata {
+export function toMetadata(m: PageMeta | null, path: string, type: "profile" | "music.playlist" | "music.song"): Metadata {
   if (!m) return { title: "Not found", robots: { index: false, follow: false } };
   const images = m.image ? [{ url: m.image, alt: m.title }] : undefined;
   return {

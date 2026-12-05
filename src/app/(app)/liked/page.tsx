@@ -11,7 +11,7 @@ async function Content() {
   return (
     <>
       <LikedHeader owner={me} songs={tracks.length} totalSeconds={tracks.reduce((n, t) => n + t.duration, 0)} />
-      <TrackList tracks={tracks} all dateAdded empty="Songs you like will appear here. Tap the heart on any song to save it." />
+      <TrackList tracks={tracks} all dateAdded source={{ type: "liked" }} empty="Songs you like will appear here. Tap the heart on any song to save it." />
     </>
   );
 }

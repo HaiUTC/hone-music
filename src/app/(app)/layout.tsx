@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import AddPanel from "@/components/add-panel";
 import AppHeader from "@/components/app-header";
+import EntitlementLoader from "@/components/entitlement-loader";
 import LikesLoader from "@/components/likes-loader";
 import NowPlayingPanel from "@/components/now-playing-panel";
 import LyricsPanel from "@/components/lyrics-panel";
@@ -8,11 +9,13 @@ import PlayerBar from "@/components/player-bar";
 import QueuePanel from "@/components/queue-panel";
 import Sidebar from "@/components/sidebar";
 import Toaster from "@/components/toaster";
+import UpgradeDialog from "@/components/upgrade-dialog";
 
 export default function AppLayout({ children }: { children: React.ReactNode }) {
   return (
     <div className="flex h-dvh flex-col overflow-hidden">
       <LikesLoader />
+      <EntitlementLoader />
       <AppHeader />
       <div className="flex min-h-0 flex-1 gap-2 px-2 pb-2">
         <Sidebar />
@@ -24,6 +27,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
       </div>
       <PlayerBar />
       <Toaster />
+      <UpgradeDialog />
     </div>
   );
 }

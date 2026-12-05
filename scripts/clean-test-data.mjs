@@ -11,17 +11,59 @@ const TAG = /\b\d{13}\b/;
 const found = [];
 const note = (kind, label) => found.push(`${kind}: ${label}`);
 
-// 1. tài khoản test (xoá user → profile → playlist / bài của họ xoá theo)
-const { data: { users } } = await svc.auth.admin.listUsers({ perPage: 1000 });
-for (const u of users.filter((x) => x.email?.endsWith("@example.com"))) { note("user", u.email); if (!dry) await svc.auth.admin.deleteUser(u.id); }
+// Bảng của migration mới (0008+) có thể CHƯA tồn tại nếu Alex chưa chạy migration → chỉ bỏ qua đúng lỗi "không có bảng"; lỗi khác vẫn ném ra.
+const MISSING = /42P01|PGRST205|does not exist|Could not find the table/;
+const okOrMissing = (error) => { if (error && !MISSING.test(`${error.code ?? ""} ${error.message}`)) throw new Error(error.message); return !error; };
+const IN = (ids) => `(${ids.join(",")})`;
 
-// 2. playlist / bài / nghệ sĩ còn lại có tên mang tag
+const { data: { users } } = await svc.auth.admin.listUsers({ perPage: 1000 });
+const testUsers = users.filter((x) => x.email?.endsWith("@example.com"));
 const { data: lists } = await svc.from("playlists").select("id,name");
-for (const p of (lists ?? []).filter((x) => TAG.test(x.name))) { note("playlist", p.name); if (!dry) await svc.from("playlists").delete().eq("id", p.id); }
+const testLists = (lists ?? []).filter((x) => TAG.test(x.name));
 const { data: tracks } = await svc.from("tracks").select("id,title");
-for (const t of (tracks ?? []).filter((x) => TAG.test(x.title))) { note("track", t.title); if (!dry) await svc.from("tracks").delete().eq("id", t.id); }
+const testTracks = (tracks ?? []).filter((x) => TAG.test(x.title));
 const { data: artists } = await svc.from("artists").select("id,name");
-for (const a of (artists ?? []).filter((x) => TAG.test(x.name))) {
+const testArtists = (artists ?? []).filter((x) => TAG.test(x.name));
+
+// 0. Bảng KHÔNG tự dọn khi xoá user / bài (khoá ngoại set null hoặc không có khoá) → xoá TRƯỚC khi xoá user, kẻo mất dấu người của test.
+//    stripe_events: id do test tự đặt (evt_ent_<tag>, evt_hack_<tag>, evt_test_<tag>_…).
+{
+  const { data, error } = await svc.from("stripe_events").select("id");
+  if (okOrMissing(error)) {
+    const ids = (data ?? []).map((r) => r.id).filter((id) => /^evt_(ent|hack|test)_\d{13}(_|$)/.test(id));
+    if (ids.length) { note("stripe_events", `${ids.length} sự kiện test`); if (!dry) okOrMissing((await svc.from("stripe_events").delete().in("id", ids)).error); }
+  }
+}
+//    play_events / share_events / admin_audit: dòng của user test, hoặc (share_events) mở link của bài / nghệ sĩ / playlist test.
+{
+  const uids = testUsers.map((u) => u.id);
+  const entityIds = [...testLists.map((x) => x.id), ...testTracks.map((x) => x.id), ...testArtists.map((x) => x.id)];
+  const sweep = async (table, filters) => {
+    for (const f of filters) {
+      const { data, error } = await svc.from(table).select("id").or(f);
+      if (!okOrMissing(error) || !data?.length) continue;
+      note(table, `${data.length} dòng test`);
+      if (!dry) okOrMissing((await svc.from(table).delete().in("id", data.map((r) => r.id))).error);
+    }
+  };
+  if (uids.length) {
+    await sweep("play_events", [`user_id.in.${IN(uids)}`]);
+    await sweep("share_events", [`visitor_id.in.${IN(uids)},sharer_id.in.${IN(uids)}`]);
+    await sweep("admin_audit", [`admin_id.in.${IN(uids)},target_user.in.${IN(uids)}`]);
+  }
+  if (entityIds.length) await sweep("share_events", [`entity_id.in.${IN(entityIds)}`]);
+}
+
+// 1. tài khoản test (xoá user → profile → playlist / bài / subscriptions / family / ai_usage của họ xoá theo)
+for (const u of testUsers) { note("user", u.email); if (!dry) await svc.auth.admin.deleteUser(u.id); }
+
+// 2. playlist / bài / nghệ sĩ còn lại có tên mang tag (track_ai_tags / track_embeddings / lyric_chunks / lyrics_translations / play_events xoá theo bài)
+//    (lấy lại danh sách SAU khi xoá user: mục đã bị xoá theo user thì không còn, không tính là "sót")
+const left = async (table, col) => ((await svc.from(table).select(`id,${col}`)).data ?? []).filter((x) => TAG.test(x[col]));
+const [leftLists, leftTracks, leftArtists] = dry ? [testLists, testTracks, testArtists] : [await left("playlists", "name"), await left("tracks", "title"), await left("artists", "name")];
+for (const p of leftLists) { note("playlist", p.name); if (!dry) await svc.from("playlists").delete().eq("id", p.id); }
+for (const t of leftTracks) { note("track", t.title); if (!dry) await svc.from("tracks").delete().eq("id", t.id); }
+for (const a of leftArtists) {
   note("artist", a.name);
   if (!dry) { await svc.from("tracks").delete().eq("artist_id", a.id); await svc.from("artists").delete().eq("id", a.id); } // FK restrict: xoá bài trước
 }

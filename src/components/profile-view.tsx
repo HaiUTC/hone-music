@@ -1,6 +1,7 @@
 import ArtistAbout from "@/components/artist-about";
 import CardRow, { type CardItem } from "@/components/card-row";
 import FollowButton from "@/components/follow-button";
+import ShareButton from "@/components/share-button";
 import TrackList from "@/components/track-list";
 import type { ListTrack } from "@/domain/types";
 
@@ -22,7 +23,7 @@ export default function ProfileView({ name, image, tracks, heading, bio, discove
   return (
     <>
       <ArtistHero name={name} songs={songs} cover={artist.cover} fallback={image} />
-      <TrackList tracks={tracks} heading={heading} actions={artist.following !== undefined ? <FollowButton id={artist.id} name={name} following={artist.following} /> : undefined} />
+      <TrackList tracks={tracks} heading={heading} source={{ type: "artist", id: artist.id }} actions={<>{artist.following !== undefined && <FollowButton id={artist.id} name={name} following={artist.following} />}<ShareButton type="artist" id={artist.id} title={name} /></>} />
       {discovered && <div className="px-4"><CardRow title="Discovered on" items={discovered} /></div>}
       {bio !== undefined && <ArtistAbout name={name} image={artist.about ?? image} bio={bio} />}
       {others && <div className="px-4 pb-6"><CardRow title="Fans also like" items={others} /></div>}
