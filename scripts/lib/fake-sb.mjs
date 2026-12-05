@@ -7,7 +7,7 @@ export function fakeSb(db, { rpc = {}, fail = {}, noDelete = [], defaults = {} }
   return {
     db, calls,
     from(name) {
-      const f = []; let order = null, max = Infinity, one = false, mode = "select", payload = null, single = false;
+      const f = []; let order = null, max = Infinity, one = false, mode = "select", payload = null, single = false, conflict = null;
       const run = () => {
         calls.push(mode === "select" ? name : `${mode}:${name}`);
         const failMsg = typeof fail[name] === "object" ? fail[name][mode] : mode === "select" ? fail[name] : null;
@@ -16,6 +16,14 @@ export function fakeSb(db, { rpc = {}, fail = {}, noDelete = [], defaults = {} }
           const rows = [].concat(payload).map((r, i) => ({ id: r.id ?? `${name}-${(db[name] ?? []).length + i + 1}`, ...(defaults[name]?.(i) ?? {}), ...r }));
           db[name] = [...(db[name] ?? []), ...rows];
           return { data: single ? rows[0] : rows, error: null };
+        }
+        if (mode === "upsert") {
+          const keys = String(conflict ?? "id").split(",").map((k) => k.trim());
+          for (const r of [].concat(payload)) {
+            const at = (db[name] ?? []).findIndex((x) => keys.every((k) => x[k] === r[k]));
+            if (at >= 0) Object.assign(db[name][at], r); else db[name] = [...(db[name] ?? []), { ...r }];
+          }
+          return { data: null, error: null };
         }
         if (mode === "update") {
           const hit = (db[name] ?? []).filter((r) => f.every((p) => p(r)));
@@ -47,6 +55,7 @@ export function fakeSb(db, { rpc = {}, fail = {}, noDelete = [], defaults = {} }
         single: () => ((single = true), q),
         insert: (rows) => ((mode = "insert"), (payload = rows), q),
         update: (rows) => ((mode = "update"), (payload = rows), q),
+        upsert: (rows, o = {}) => ((mode = "upsert"), (payload = rows), (conflict = o.onConflict), q),
         delete: () => ((mode = "delete"), q),
         then: (res, rej) => Promise.resolve(run()).then(res, rej),
       };

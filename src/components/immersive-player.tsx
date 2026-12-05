@@ -5,6 +5,8 @@ import { Pause, Play, SkipBack, SkipForward, X } from "@phosphor-icons/react/dis
 import Cover from "@/components/cover";
 import { LyricsBody, useTrackLyrics } from "@/components/lyrics-view";
 import Slider from "@/components/slider";
+import TranslateMenu, { TranslateStatus } from "@/components/translate-menu";
+import { useLyricsTranslation } from "@/hooks/use-lyrics-translation";
 import { useClock } from "@/stores/clock-store";
 import { useImmersive } from "@/stores/immersive-store";
 import { usePlayer } from "@/stores/player-store";
@@ -29,6 +31,7 @@ export default function ImmersivePlayer() {
   const duration = useClock((s) => s.duration);
   const seek = useClock((s) => s.seek);
   const lyrics = useTrackLyrics(track?.id, open && !!track);
+  const tr = useLyricsTranslation(track?.id, open && !!track && !!lyrics?.text?.trim());
   const box = useRef<HTMLDivElement>(null);
   const closeBtn = useRef<HTMLButtonElement>(null);
   const shown = open && !!track;
@@ -68,7 +71,10 @@ export default function ImmersivePlayer() {
           <p className="truncate font-bold">{track.title}</p>
           <p className="truncate text-sm text-white/70">{track.artist}</p>
         </div>
-        <button ref={closeBtn} aria-label="Close full screen lyrics" onClick={hide} className="ml-auto rounded-full bg-black/30 p-2 hover:bg-black/50"><X size={24} /></button>
+        <div className="ml-auto flex items-center gap-2">
+          <TranslateMenu className="[&>button]:bg-black/30 [&>button]:text-white" />
+          <button ref={closeBtn} aria-label="Close full screen lyrics" onClick={hide} className="rounded-full bg-black/30 p-2 hover:bg-black/50"><X size={24} /></button>
+        </div>
       </div>
 
       <div className="relative flex min-h-0 flex-1 gap-8 px-4 md:px-12">
@@ -80,7 +86,8 @@ export default function ImmersivePlayer() {
           </div>
         </div>
         <div className="flex min-h-0 min-w-0 flex-1 flex-col">
-          {lyrics ? <LyricsBody key={track.id} text={lyrics.text} source={lyrics.source} variant="full" /> : <p className="p-4 text-lg text-white/60">Loading…</p>}
+          <TranslateStatus loading={tr.loading} error={tr.error} className="px-6 pb-2" />
+          {lyrics ? <LyricsBody key={track.id} text={lyrics.text} source={lyrics.source} variant="full" translation={tr.lines} /> : <p className="p-4 text-lg text-white/60">Loading…</p>}
         </div>
       </div>
 
