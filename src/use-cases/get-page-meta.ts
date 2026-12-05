@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { connection } from "next/server";
 import { cache } from "react";
 import { mediaUrl } from "@/infra/media";
 import { supabaseServer } from "@/infra/supabase/server";
@@ -9,11 +10,13 @@ export type PageMeta = { title: string; description: string | null; image: strin
 const clip = (s?: string | null) => (s?.trim() ? s.trim().replace(/\s+/g, " ").slice(0, 200) : null);
 
 export const artistMeta = cache(async (id: string): Promise<PageMeta | null> => {
+  await connection(); // supabase đọc Date.now(): phải chờ request thật, không chạy lúc Next prerender / prefetch
   const { data } = await (await supabaseServer()).from("artists").select("name,bio,image_key").eq("id", id).maybeSingle();
   return data && { title: data.name, description: clip(data.bio) ?? `Listen to ${data.name} on Hone.`, image: mediaUrl(data.image_key) };
 });
 
 export const trackMeta = cache(async (id: string): Promise<PageMeta | null> => {
+  await connection(); // supabase đọc Date.now(): phải chờ request thật, không chạy lúc Next prerender / prefetch
   const { data } = await (await supabaseServer()).from("tracks").select("title,cover_key,artist_id,owner_id,artists(name)").eq("id", id).maybeSingle();
   if (!data) return null;
   const a = Array.isArray(data.artists) ? data.artists[0] : data.artists;
@@ -22,11 +25,13 @@ export const trackMeta = cache(async (id: string): Promise<PageMeta | null> => {
 });
 
 export const playlistMeta = cache(async (id: string): Promise<PageMeta | null> => {
+  await connection(); // supabase đọc Date.now(): phải chờ request thật, không chạy lúc Next prerender / prefetch
   const { data } = await (await supabaseServer()).from("playlists").select("name,description,cover_key").eq("id", id).maybeSingle();
   return data && { title: data.name, description: clip(data.description) ?? `Playlist ${data.name} on Hone.`, image: mediaUrl(data.cover_key) };
 });
 
 export const userMeta = cache(async (id: string): Promise<PageMeta | null> => {
+  await connection(); // supabase đọc Date.now(): phải chờ request thật, không chạy lúc Next prerender / prefetch
   const { data } = await (await supabaseServer()).from("public_profiles").select("display_name,avatar_key").eq("id", id).maybeSingle();
   return data && { title: data.display_name, description: `${data.display_name} on Hone.`, image: mediaUrl(data.avatar_key) };
 });

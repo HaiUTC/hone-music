@@ -65,7 +65,7 @@ export default function WrappedSection({ result, basePath }: { result: WrappedRe
               </div>
             ) : (
               <p className="rounded-lg bg-elevated p-4 text-sm text-muted">
-                Premium shows your top 5 songs and artists, the time of day you listen most, your busiest day and your top mood. <Link href="/premium" className="font-bold text-white hover:underline">See Premium</Link>
+                Premium shows your top 5 songs and artists, the time of day you listen most, your busiest day and your top mood. <Link href={`${basePath}?tab=premium`} className="font-bold text-white hover:underline">See Premium</Link>
               </p>
             )}
           </div>

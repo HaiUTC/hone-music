@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { supabaseServer } from "@/infra/supabase/server";
+import { premiumPath } from "@/use-cases/billing-paths";
 import { familyErrorMessage, parseFamilyError } from "@/use-cases/family-rules";
 import { isInviteCode } from "@/use-cases/get-invite";
 
@@ -17,7 +18,7 @@ const fail = (message: string | undefined): Result => {
 export async function createFamilyInvite(): Promise<Result & { code?: string }> {
   const { data, error } = await (await supabaseServer()).rpc("create_family_invite");
   if (error) return fail(error.message);
-  revalidatePath("/premium");
+  revalidatePath("/user", "layout");
   return { code: data as string };
 }
 
@@ -26,7 +27,7 @@ export async function removeFamilyMember(memberId: string): Promise<Result> {
   if (!isInviteCode(memberId)) return { error: "Invalid request" };
   const { error } = await (await supabaseServer()).rpc("remove_family_member", { member: memberId });
   if (error) return fail(error.message);
-  revalidatePath("/premium");
+  revalidatePath("/user", "layout");
   return {};
 }
 
@@ -38,11 +39,13 @@ export async function leaveFamily(): Promise<Result> {
   return {};
 }
 
-/** Vào gia đình bằng link mời rồi mở /premium. Lỗi → quay lại trang mời kèm mã lỗi để hiện lý do. */
+/** Vào gia đình bằng link mời rồi mở tab Premium. Lỗi → quay lại trang mời kèm mã lỗi để hiện lý do. */
 export async function joinFamily(code: string) {
   if (!isInviteCode(code)) redirect("/premium");
-  const { error } = await (await supabaseServer()).rpc("join_family", { invite_code: code });
+  const sb = await supabaseServer();
+  const { error } = await sb.rpc("join_family", { invite_code: code });
   if (error) redirect(`/family/${code}?error=${parseFamilyError(error.message) ?? "invalid_invite"}`);
   revalidatePath("/", "layout");
-  redirect("/premium?joined=1");
+  const { data: { user } } = await sb.auth.getUser();
+  redirect(user ? premiumPath(user.id, { joined: "1" }) : "/premium?joined=1");
 }

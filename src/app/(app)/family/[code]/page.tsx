@@ -64,7 +64,7 @@ async function Content({ params, searchParams }: { params: PageProps<"/family/[c
       ) : (
         <form action={joinFamily.bind(null, code)} className="mt-6">
           <PendingButton pending="Joining…" className="w-full rounded-full bg-brand py-3 font-bold text-black hover:scale-105">Join Family</PendingButton>
-          <p className="mt-3 text-xs text-muted">You can leave any time from the Premium page.</p>
+          <p className="mt-3 text-xs text-muted">You can leave any time from Premium in your profile.</p>
         </form>
       )}
     </Card>

@@ -30,7 +30,7 @@ export function computeIsPremium(i: { isAdmin: boolean; own: SubState | null; fa
   return !!o && o.plan === "family" && subscriptionGrantsPremium(o.status, o.currentPeriodEnd, i.now);
 }
 
-/** Trạng thái hiển thị ở trang /premium */
+/** Trạng thái hiển thị ở tab Premium trong hồ sơ */
 export type SubscriptionView =
   | { kind: "renews"; premium: true }
   | { kind: "cancels"; premium: true } // đã huỷ, vẫn Premium tới hết kỳ

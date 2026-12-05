@@ -1,3 +1,5 @@
+import Link from "next/link";
+import type { ReactNode } from "react";
 import BlendButton from "@/components/blend-button";
 import Cover from "@/components/cover";
 import ExpandableCardRow from "@/components/expandable-card-row";
@@ -7,6 +9,7 @@ import TrackList from "@/components/track-list";
 import WrappedSection from "@/components/wrapped-section";
 import type { ListTrack } from "@/domain/types";
 import type { WrappedResult } from "@/use-cases/analytics/get-wrapped";
+import { premiumPath, type ProfileTab } from "@/use-cases/billing-paths";
 
 type Props = {
   id: string;
@@ -22,10 +25,26 @@ type Props = {
   tracks: ListTrack[];
   /** Wrapped của chính người xem (chỉ truyền khi isMe; người khác không bao giờ thấy) */
   wrapped?: WrappedResult;
+  /** tab đang mở (chỉ chủ hồ sơ có tab Premium); mặc định profile */
+  tab?: ProfileTab;
+  /** nội dung tab Premium (Server Component từ page), chỉ truyền khi tab = premium */
+  premium?: ReactNode;
 };
 
+function Tabs({ id, tab }: { id: string; tab: ProfileTab }) {
+  const items: [ProfileTab, string, string][] = [["profile", "Profile", `/user/${id}`], ["premium", "Premium", premiumPath(id)]];
+  return (
+    <nav aria-label="Profile sections" className="flex gap-1">
+      {items.map(([key, label, href]) => (
+        <Link key={key} href={href} aria-current={tab === key ? "page" : undefined}
+          className={`rounded-full px-4 py-1.5 text-sm font-bold ${tab === key ? "bg-white text-black" : "bg-white/10 hover:bg-white/20"}`}>{label}</Link>
+      ))}
+    </nav>
+  );
+}
+
 /** Trang profile user (kiểu Spotify): avatar tròn, "Profile", tên to, số playlist công khai, hàng Public Playlists. Nhạc AI (Suno) chỉ hiện khi có bài. */
-export default function UserProfileView({ id, name, image, hone, isMe, viewerPremium, playlists, tracks, wrapped }: Props) {
+export default function UserProfileView({ id, name, image, hone, isMe, viewerPremium, playlists, tracks, wrapped, tab = "profile", premium }: Props) {
   return (
     <>
       <div className="flex items-end gap-6 bg-gradient-to-b from-[#4a4a4a] to-transparent p-6 pt-16">
@@ -36,7 +55,14 @@ export default function UserProfileView({ id, name, image, hone, isMe, viewerPre
           <p className="text-sm">{playlists.length} Public {playlists.length === 1 ? "Playlist" : "Playlists"}</p>
         </div>
       </div>
-      {isMe && !hone && <div className="flex items-center px-6 py-4"><ProfileActions name={name} avatar={image} /></div>}
+      {isMe && (
+        <div className="flex items-center gap-4 px-6 py-4">
+          {!hone && tab === "profile" && <ProfileActions name={name} avatar={image} />}
+          <Tabs id={id} tab={tab} />
+        </div>
+      )}
+      {isMe && tab === "premium" ? premium : (
+        <>
       {!isMe && !hone && <div className="flex items-start px-6 py-4"><BlendButton targetId={id} name={name} premium={viewerPremium} /></div>}
       {isMe && wrapped && <WrappedSection result={wrapped} basePath={`/user/${id}`} />}
       <div className="px-4">
@@ -44,6 +70,8 @@ export default function UserProfileView({ id, name, image, hone, isMe, viewerPre
       </div>
       {tracks.length > 0 && <div className="mt-4"><TrackList tracks={tracks} heading="Songs" /></div>}
       <div className="pb-6" />
+        </>
+      )}
     </>
   );
 }

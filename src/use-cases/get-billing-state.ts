@@ -12,7 +12,7 @@ export type FamilyView =
 
 export type BillingState = { now: number; premium: boolean; own: OwnSubscription | null; hasCustomer: boolean; family: FamilyView | null };
 
-/** Tất cả những gì trang /premium cần, bằng client của user (RLS chỉ trả dòng của chính họ + gia đình họ). */
+/** Tất cả những gì tab Premium trong hồ sơ cần, bằng client của user (RLS chỉ trả dòng của chính họ + gia đình họ). */
 export async function getBillingState(sb: SupabaseClient, userId: string): Promise<BillingState> {
   const now = Date.now(); // ở đây (không phải trong component) để trang dùng chung một mốc thời gian; gọi sau `await connection()`
   const [premium, subRes, custRes, memberOf, ownedMembers, invites] = await Promise.all([

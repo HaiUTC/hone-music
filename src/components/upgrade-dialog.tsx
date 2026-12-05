@@ -6,7 +6,7 @@ import { Crown, X } from "@phosphor-icons/react/dist/ssr";
 import { useDismiss } from "@/hooks/use-dismiss";
 import { useUpgrade } from "@/stores/upgrade-store";
 
-/** Hộp thoại "bài / tính năng này dành cho Premium" → dẫn tới /premium. Mount một lần trong AppLayout. */
+/** Hộp thoại "bài / tính năng này dành cho Premium" → dẫn tới tab Premium (qua lối tắt /premium). Mount một lần trong AppLayout. */
 export default function UpgradeDialog() {
   const { open, reason, hide } = useUpgrade();
   const card = useRef<HTMLDivElement>(null);
