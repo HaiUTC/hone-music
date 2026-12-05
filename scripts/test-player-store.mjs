@@ -49,6 +49,33 @@ const dlg = () => useUpgrade.getState();
 const closeDlg = () => useUpgrade.setState({ open: false, reason: null });
 const ids = () => s().queue[s().index]?.id;
 
+// ── append / playNext / move
+const X = (id) => t(id);
+reset(); usePlayer.setState({ source: null });
+check("append khi hàng đợi RỖNG → phát luôn bài đầu, source = queue", s().append([X("x"), X("y")]) === 2 && s().queue.map((q) => q.id).join() === "x,y" && s().index === 0 && s().playing && s().source?.type === "queue");
+s().play(q5, 1, { type: "playlist", id: "p9" });
+check("append: thêm cuối, không đổi bài đang phát / index / playing / source", s().append([X("x"), X("y")]) === 2 && s().queue.map((q) => q.id).join() === "a,b,c,d,e,x,y" && s().index === 1 && s().playing && s().source?.id === "p9");
+check("append unique: bỏ bài đã có (x) → chỉ thêm z; trả đúng số bài thêm", s().append([X("x"), X("z"), X("z")], { unique: true }) === 1 && s().queue.map((q) => q.id).join() === "a,b,c,d,e,x,y,z");
+check("append unique mà không còn bài mới → trả 0, hàng đợi không đổi", s().append([X("x")], { unique: true }) === 0 && s().queue.length === 8);
+check("append không unique: cho phép trùng (Add to queue hai lần)", s().append([X("x")]) === 1 && s().queue.filter((q) => q.id === "x").length === 2);
+check("append mảng rỗng → 0, không đổi gì", s().append([]) === 0 && s().queue.length === 9);
+s().play(q5, 1);
+check("playNext: chèn ngay sau bài đang phát; index / playing giữ nguyên", s().playNext([X("x"), X("y")]) === 2 && s().queue.map((q) => q.id).join() === "a,b,x,y,c,d,e" && s().index === 1 && s().playing);
+s().next(); check("sau playNext, next → phát đúng bài vừa chèn (x)", s().queue[s().index].id === "x");
+s().play(q5, 4); s().playNext([X("z")]);
+check("playNext khi đang ở bài CUỐI → thành bài kế tiếp", s().queue.map((q) => q.id).join() === "a,b,c,d,e,z" && (s().next(), s().queue[s().index].id === "z"));
+reset(); check("playNext khi hàng đợi rỗng → phát luôn", s().playNext([X("x")]) === 1 && s().queue.length === 1 && s().playing);
+s().play(q5, 1); usePlayer.setState({ shuffle: true }); s().append([X("x")]); s().playNext([X("y")]);
+check("append / playNext không đổi shuffle / repeat", s().shuffle === true && s().repeat === "off"); usePlayer.setState({ shuffle: false });
+s().play(q5, 1);
+s().move(4, 2); check("move(4, 2): e lên ngay sau bài đang phát", s().queue.map((q) => q.id).join() === "a,b,e,c,d" && s().index === 1);
+s().move(1, 3); s().move(0, 3); s().move(3, 1); s().move(9, 2); s().move(2, 2);
+check("move: kéo bài đang phát / đã qua / thả vào chỗ đã qua / ngoài phạm vi / cùng chỗ → bỏ qua", s().queue.map((q) => q.id).join() === "a,b,e,c,d" && s().index === 1);
+s().play(q5, 0); s().move(3, 1); s().play(q5, 2); s().move(4, 3);
+check("move: bài đang phát vẫn đúng sau khi kéo ở phía sau", s().queue[s().index].id === "c" && s().queue.map((q) => q.id).join() === "a,b,c,e,d");
+check("append bài PREMIUM cho người Free: vẫn thêm được (bị nhảy qua khi phát, không lỗi)", (() => { ent(false); s().play(q5, 0); const n = s().append([{ ...X("p"), access: "premium" }]); ent(null); return n === 1 && s().queue.at(-1).id === "p"; })());
+
+
 ent(null); closeDlg(); reset();
 s().play([P("a"), t("b")], 0); check("chưa biết quyền (null): bài Premium vẫn phát, không mở dialog", ids() === "a" && s().playing && !dlg().open);
 ent(true); closeDlg(); reset();

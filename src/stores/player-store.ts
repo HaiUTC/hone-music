@@ -3,6 +3,7 @@ import type { PlaySource, PlayerTrack } from "@/domain/types";
 import { useEntitlement } from "@/stores/entitlement-store";
 import { useUpgrade } from "@/stores/upgrade-store";
 import { isLocked, nextPlayableIndex, playableIndexFrom } from "@/use-cases/is-locked";
+import { appended, insertedNext, moved, onlyNew } from "@/use-cases/queue-edit";
 
 export type Repeat = "off" | "all" | "one";
 
@@ -26,6 +27,15 @@ type State = {
   jump: (i: number) => void;
   /** Gỡ bài sắp phát ở vị trí i (chỉ bài phía sau bài đang phát). */
   remove: (i: number) => void;
+  /**
+   * Thêm vào CUỐI hàng đợi. Hàng đợi đang rỗng → phát luôn (không có gì để "thêm vào sau").
+   * `unique`: bỏ bài đã có trong hàng đợi (autoplay / mood không lặp bài đã xếp). Trả số bài thực sự được thêm.
+   */
+  append: (tracks: PlayerTrack[], opts?: { unique?: boolean }) => number;
+  /** Chèn NGAY SAU bài đang phát (theo thứ tự `tracks`). Hàng đợi rỗng → phát luôn. Trả số bài được chèn. */
+  playNext: (tracks: PlayerTrack[]) => number;
+  /** Kéo bài sắp phát từ vị trí `from` tới `to` (chỉ các bài sau bài đang phát; sai thì bỏ qua). */
+  move: (from: number, to: number) => void;
   /** Xoá hết các bài sắp phát, giữ bài đang phát. */
   clearNext: () => void;
   setVolume: (v: number) => void;
@@ -88,6 +98,28 @@ export const usePlayer = create<State>((set, get) => ({
     set({ index: i, playing: true });
   },
   remove: (i) => set((s) => (i > s.index && i < s.queue.length ? { queue: s.queue.filter((_, k) => k !== i) } : s)),
+  append: (tracks, opts) => {
+    const { queue } = get();
+    const add = opts?.unique ? onlyNew(queue, tracks) : tracks;
+    if (!add.length) return 0;
+    if (!queue.length) { get().play(add, 0, { type: "queue" }); return add.length; }
+    const next = appended(queue, add);
+    set({ queue: next });
+    return next.length - queue.length;
+  },
+  playNext: (tracks) => {
+    const { queue, index } = get();
+    if (!tracks.length) return 0;
+    if (!queue.length) { get().play(tracks, 0, { type: "queue" }); return tracks.length; }
+    const next = insertedNext(queue, index, tracks);
+    set({ queue: next });
+    return next.length - queue.length;
+  },
+  move: (from, to) => {
+    const { queue, index } = get();
+    const next = moved(queue, index, from, to);
+    if (next) set({ queue: next });
+  },
   clearNext: () => set((s) => (s.index + 1 < s.queue.length ? { queue: s.queue.slice(0, s.index + 1) } : s)),
   setVolume: (volume) => set({ volume }),
   toggleShuffle: () => set((s) => ({ shuffle: !s.shuffle })),
