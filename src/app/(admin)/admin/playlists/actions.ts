@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { adminErrorMessage } from "@/use-cases/analytics/admin-tools";
 import { isInviteCode as isUuid } from "@/use-cases/get-invite";
 import { requireAdmin } from "@/use-cases/require-admin";
 
@@ -17,5 +18,51 @@ export async function setFeatured(id: string, featured: boolean): Promise<Result
   const { data, error } = await admin.sb.from("playlists").update({ is_featured: featured }).eq("id", id).select("id");
   if (error || !data?.length) return { error: "Couldn't update the playlist" };
   revalidatePath("/", "layout"); // Home + trang nghệ sĩ + sidebar
+  return {};
+}
+
+export type PlaylistMember = { id: string; name: string; isOwner: boolean; joinedAt: string };
+
+/** Danh sách thành viên của một playlist (cho hộp Manage), chủ trước rồi theo ngày vào. */
+export async function listPlaylistMembers(pid: string): Promise<Result & { members?: PlaylistMember[] }> {
+  const admin = await requireAdmin();
+  if (!admin) return { error: "Admins only" };
+  if (!isUuid(pid)) return { error: "Invalid request" };
+  const [pl, mem] = await Promise.all([
+    admin.sb.from("playlists").select("owner_id").eq("id", pid).maybeSingle(),
+    admin.sb.from("playlist_members").select("user_id,joined_at").eq("playlist_id", pid),
+  ]);
+  if (pl.error || mem.error) return { error: "Couldn't load the members" };
+  if (!pl.data) return { error: adminErrorMessage("playlist_not_found") };
+  const ids = (mem.data ?? []).map((m) => m.user_id as string);
+  const names = new Map<string, string>();
+  if (ids.length) {
+    const p = await admin.sb.from("profiles").select("id,display_name").in("id", ids);
+    if (p.error) return { error: "Couldn't load the members" };
+    for (const x of p.data ?? []) names.set(x.id as string, x.display_name as string);
+  }
+  const members = (mem.data ?? []).map((m) => ({ id: m.user_id as string, name: names.get(m.user_id as string) ?? "(deleted user)", isOwner: m.user_id === pl.data!.owner_id, joinedAt: m.joined_at as string }))
+    .sort((a, b) => Number(b.isOwner) - Number(a.isOwner) || a.joinedAt.localeCompare(b.joinedAt));
+  return { members };
+}
+
+/** Gỡ một thành viên khỏi playlist (chủ bị gỡ → quyền chủ sang người vào sớm nhất; còn 1 người thì DB từ chối). */
+export async function removePlaylistMember(pid: string, uid: string): Promise<Result> {
+  const admin = await requireAdmin();
+  if (!admin) return { error: "Admins only" };
+  if (!isUuid(pid) || !isUuid(uid)) return { error: "Invalid request" };
+  const { error } = await admin.sb.rpc("admin_remove_playlist_member", { pid, uid });
+  if (error) return { error: adminErrorMessage(error.message) };
+  revalidatePath("/admin/playlists");
+  return {};
+}
+
+/** Đặt lại link mời playlist: link cũ chết ngay, mã mới do chủ / thành viên tự xem (admin không thấy mã). */
+export async function resetPlaylistInvite(pid: string): Promise<Result> {
+  const admin = await requireAdmin();
+  if (!admin) return { error: "Admins only" };
+  if (!isUuid(pid)) return { error: "Invalid request" };
+  const { error } = await admin.sb.rpc("admin_reset_playlist_invite", { pid });
+  if (error) return { error: adminErrorMessage(error.message) };
   return {};
 }

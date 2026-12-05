@@ -5,9 +5,11 @@ import { useState, useTransition } from "react";
 import { deleteUser, setUserRole } from "@/app/(admin)/admin/users/actions";
 import { toast } from "@/stores/toast-store";
 
+import type { UserPlan } from "@/use-cases/analytics/get-subscribers";
+
 type U = { id: string; display_name: string; email: string; role: string; created_at: string };
 
-export default function UserRow({ u, isMe }: { u: U; isMe: boolean }) {
+export default function UserRow({ u, isMe, plan }: { u: U; isMe: boolean; plan: UserPlan | null }) {
   const [pending, start] = useTransition();
   const [sure, setSure] = useState(false);
   const run = (fn: () => Promise<{ error?: string }>, ok: string) => start(async () => { const r = await fn(); toast(r.error ?? ok); setSure(false); });
@@ -21,6 +23,10 @@ export default function UserRow({ u, isMe }: { u: U; isMe: boolean }) {
           <option value="user">user</option>
           <option value="admin">admin</option>
         </select>
+      </td>
+      <td className={plan && plan.label !== "Free" ? "font-bold text-brand" : "text-muted"}>
+        {plan ? plan.label : "—"}
+        {plan?.until && <span className="ml-2 text-xs font-normal text-muted">until {new Date(plan.until).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" })}</span>}
       </td>
       <td className="space-x-4 text-right">
         <Link href={`/admin/analytics/users/${u.id}`} className="text-muted hover:text-white">Listening</Link>

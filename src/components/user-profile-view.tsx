@@ -4,7 +4,9 @@ import ExpandableCardRow from "@/components/expandable-card-row";
 import LogoMark from "@/components/logo-mark";
 import ProfileActions from "@/components/profile-actions";
 import TrackList from "@/components/track-list";
+import WrappedSection from "@/components/wrapped-section";
 import type { ListTrack } from "@/domain/types";
+import type { WrappedResult } from "@/use-cases/analytics/get-wrapped";
 
 type Props = {
   id: string;
@@ -18,10 +20,12 @@ type Props = {
   viewerPremium: boolean;
   playlists: { id: string; name: string; image: string | null }[];
   tracks: ListTrack[];
+  /** Wrapped của chính người xem (chỉ truyền khi isMe; người khác không bao giờ thấy) */
+  wrapped?: WrappedResult;
 };
 
 /** Trang profile user (kiểu Spotify): avatar tròn, "Profile", tên to, số playlist công khai, hàng Public Playlists. Nhạc AI (Suno) chỉ hiện khi có bài. */
-export default function UserProfileView({ id, name, image, hone, isMe, viewerPremium, playlists, tracks }: Props) {
+export default function UserProfileView({ id, name, image, hone, isMe, viewerPremium, playlists, tracks, wrapped }: Props) {
   return (
     <>
       <div className="flex items-end gap-6 bg-gradient-to-b from-[#4a4a4a] to-transparent p-6 pt-16">
@@ -34,6 +38,7 @@ export default function UserProfileView({ id, name, image, hone, isMe, viewerPre
       </div>
       {isMe && !hone && <div className="flex items-center px-6 py-4"><ProfileActions name={name} avatar={image} /></div>}
       {!isMe && !hone && <div className="flex items-start px-6 py-4"><BlendButton targetId={id} name={name} premium={viewerPremium} /></div>}
+      {isMe && wrapped && <WrappedSection result={wrapped} basePath={`/user/${id}`} />}
       <div className="px-4">
         <ExpandableCardRow title="Public Playlists" items={playlists.map((p) => ({ id: p.id, title: p.name, subtitle: `By ${name}`, href: `/playlist/${p.id}`, image: p.image }))} />
       </div>
