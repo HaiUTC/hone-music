@@ -2,7 +2,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { AI_PLAYLIST, fallbackName, NOT_ENOUGH_MESSAGE, type AiPlaylistInput } from "./ai-playlist-input";
 import { moodQueue, type QueueAi } from "./mood-queue";
-import { createPlaylistWithTracks } from "./save-mix";
+import { createPlaylistWithTracks, type Undo } from "./save-mix";
 
 /** Đặt tên bằng AI. Trả null khi không dùng được; lỗi thì ném (use-case tự bắt). */
 export type NamingAi = (prompt: string, titles: string[]) => Promise<{ name: string; description: string } | null>;
@@ -17,7 +17,7 @@ export type AiPlaylistResult = { id: string; name: string; count: number } | { e
  */
 export async function createAiPlaylist(
   sb: SupabaseClient, userId: string, input: AiPlaylistInput,
-  deps: { model: string; ai: QueueAi | null; name: NamingAi | null; now?: Date },
+  deps: { model: string; ai: QueueAi | null; name: NamingAi | null; now?: Date; undo?: Undo },
 ): Promise<AiPlaylistResult> {
   const tracks = await moodQueue(sb, { kind: "prompt", prompt: input.prompt, length: input.length }, { model: deps.model, ai: deps.ai });
   if (tracks.length < AI_PLAYLIST.minTracks) return { error: NOT_ENOUGH_MESSAGE, code: "not_enough" };
@@ -28,6 +28,6 @@ export async function createAiPlaylist(
   }
   const { name, description } = naming ?? { name: fallbackName(input.prompt), description: "" };
 
-  const res = await createPlaylistWithTracks(sb, userId, { name, description, trackIds: tracks.map((t) => t.id) }, deps.now);
+  const res = await createPlaylistWithTracks(sb, userId, { name, description, trackIds: tracks.map((t) => t.id) }, { now: deps.now, undo: deps.undo });
   return "error" in res ? { error: res.error, code: "failed" } : { id: res.id, name, count: tracks.length };
 }

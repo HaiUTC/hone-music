@@ -2,7 +2,7 @@
 //   from(t).select().eq().in().gte().overlaps().order().limit().maybeSingle()  (await trực tiếp được)  và  rpc(name, args).
 // Bảng = mảng object thường. Cột join `artists(name)` thì cứ để sẵn object `artists` trong hàng.
 // `rpc`: truyền vào object { tên: (args, db) => rows }.  `fail`: { tên bảng: "thông báo lỗi" } → truy vấn bảng đó trả error.
-export function fakeSb(db, { rpc = {}, fail = {} } = {}) {
+export function fakeSb(db, { rpc = {}, fail = {}, noDelete = [] } = {}) {
   const calls = [];
   return {
     db, calls,
@@ -17,6 +17,7 @@ export function fakeSb(db, { rpc = {}, fail = {} } = {}) {
           db[name] = [...(db[name] ?? []), ...rows];
           return { data: single ? rows[0] : rows, error: null };
         }
+        if (mode === "delete" && noDelete.includes(name)) return { data: [], error: null }; // như RLS không có policy xoá: 0 dòng, KHÔNG lỗi
         if (mode === "delete") {
           const gone = (db[name] ?? []).filter((r) => f.every((p) => p(r)));
           db[name] = (db[name] ?? []).filter((r) => !gone.includes(r));

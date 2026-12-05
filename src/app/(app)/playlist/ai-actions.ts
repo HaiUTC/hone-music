@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { deleteNewPlaylist } from "@/infra/playlist-undo";
 import { createAiPlaylist as run } from "@/use-cases/recommend/ai-playlist";
 import { parseAiPlaylistInput } from "@/use-cases/recommend/ai-playlist-input";
 import { namingAi, queueAi } from "@/use-cases/recommend/queue-ai";
@@ -14,7 +15,7 @@ export async function createAiPlaylist(input: { prompt: string; length?: number 
   if ("error" in parsed) return { error: parsed.error };
   try {
     const { model, ai } = queueAi();
-    const res = await run(gate.sb, gate.user.id, parsed.value, { model, ai, name: namingAi() });
+    const res = await run(gate.sb, gate.user.id, parsed.value, { model, ai, name: namingAi(), undo: deleteNewPlaylist });
     if ("error" in res) return { error: res.error };
     revalidatePath("/", "layout"); // sidebar hiện playlist mới
     return { id: res.id };
