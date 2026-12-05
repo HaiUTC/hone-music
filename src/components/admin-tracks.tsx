@@ -2,25 +2,21 @@
 
 import { useState, useTransition } from "react";
 import { Pause, Play } from "@phosphor-icons/react/dist/ssr";
-import { deleteTrack, setTracksAccess } from "@/app/(app)/admin/tracks/actions";
+import { deleteTrack, setTracksAccess } from "@/app/(admin)/admin/tracks/actions";
 import TrackModal, { type TrackForm } from "@/components/admin-track-modal";
 import Cover from "@/components/cover";
 import { isSyncedLyrics } from "@/use-cases/lyrics";
 import type { TrackAccess } from "@/use-cases/track-key-access";
-import { usePlayer } from "@/stores/player-store";
+import { useAdminPreview } from "@/stores/admin-preview-store";
 import { toast } from "@/stores/toast-store";
 
 const fmtSeconds = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
 type Row = TrackForm & { artistName: string; src: string };
 type Artist = { id: string; name: string; image: string | null };
 
-/** Bài của dòng này ở dạng player: phát cả danh sách đang hiển thị (đã lọc) bắt đầu từ bài bấm. */
-const toPlayerTrack = (t: Row) => ({ id: t.id, title: t.title, artist: t.artistName, artistHref: `/artist/${t.artistId}`, cover: t.cover, src: t.src });
-
-function TrackRow({ track, artists, queue, picked, onPick }: { track: Row; artists: Artist[]; queue: Row[]; picked: boolean; onPick: () => void }) {
-  const { queue: current, index, playing, play, toggle } = usePlayer();
-  const isCurrent = current[index]?.id === track.id;
-  const playable = queue.filter((t) => t.src).map(toPlayerTrack);
+function TrackRow({ track, artists, picked, onPick }: { track: Row; artists: Artist[]; picked: boolean; onPick: () => void }) {
+  const { current, playing, play, toggle } = useAdminPreview(); // nghe thử riêng của admin, không đi qua player người dùng (không ghi lượt nghe)
+  const isCurrent = current?.id === track.id;
   const [editing, setEditing] = useState(false);
   const [sure, setSure] = useState(false);
   const [pending, start] = useTransition();
@@ -29,10 +25,10 @@ function TrackRow({ track, artists, queue, picked, onPick }: { track: Row; artis
     toast(r.error ?? `Deleted ${track.title}`);
     setSure(false);
   });
-  // bấm vào dòng = phát (bài đang phát thì tạm dừng / tiếp tục); Edit / Delete nằm trong ô riêng đã chặn nổi bọt
+  // bấm vào dòng = nghe thử (bài đang nghe thì tạm dừng / tiếp tục); Edit / Delete nằm trong ô riêng đã chặn nổi bọt
   const playRow = () => {
     if (!track.src) return;
-    if (isCurrent) toggle(); else play(playable, playable.findIndex((x) => x.id === track.id));
+    if (isCurrent) toggle(); else play({ id: track.id, title: track.title, artist: track.artistName, src: track.src });
   };
   const lyrics = !track.lyrics ? "—" : isSyncedLyrics(track.lyrics) ? "Synced" : "Plain";
   return (
@@ -122,7 +118,7 @@ export default function AdminTracks({ tracks, artists }: { tracks: Row[]; artist
             <th className="py-2 font-normal">Title</th><th className="font-normal">Artist</th><th className="font-normal">Length</th><th className="font-normal">Access</th><th className="font-normal">Lyrics</th><th />
           </tr>
         </thead>
-        <tbody>{shown.map((t) => <TrackRow key={t.id} track={t} artists={artists} queue={shown} picked={picked.has(t.id)} onPick={() => toggle(t.id)} />)}</tbody>
+        <tbody>{shown.map((t) => <TrackRow key={t.id} track={t} artists={artists} picked={picked.has(t.id)} onPick={() => toggle(t.id)} />)}</tbody>
       </table>
       {adding && <TrackModal artists={artists} defaultArtist={artist} onClose={() => setAdding(false)} />}
     </>

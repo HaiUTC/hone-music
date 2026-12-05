@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { deleteArtist, getArtistDeleteImpact } from "@/app/(app)/admin/artists/actions";
+import { deleteArtist, getArtistDeleteImpact } from "@/app/(admin)/admin/artists/actions";
 import { useDismiss } from "@/hooks/use-dismiss";
 import { toast } from "@/stores/toast-store";
 

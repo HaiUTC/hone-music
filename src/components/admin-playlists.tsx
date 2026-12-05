@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useTransition } from "react";
-import { setFeatured } from "@/app/(app)/admin/playlists/actions";
+import { setFeatured } from "@/app/(admin)/admin/playlists/actions";
 import Cover from "@/components/cover";
 import { toast } from "@/stores/toast-store";
 

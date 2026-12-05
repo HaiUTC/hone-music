@@ -4,6 +4,8 @@
 **Ước lượng:** ≈ 22 giờ.
 **Phụ thuộc:** plan 2 (dữ liệu lượt nghe + các hàm `stats_*`), plan 1 (bảng gói `subscriptions`, Family, `isPremium`), plan 3 (mood của bài, chỉ để Wrapped hiện "mood nghe nhiều nhất"; không có thì ẩn dòng đó). **Plan này không dùng AI.**
 
+**Quyết định thêm (Alex, 2026-12-05): khu admin có giao diện RIÊNG**, không dùng chung khung của user (tìm kiếm, thư viện, panel, player). Đã làm: route group `src/app/(admin)/admin/*` (URL vẫn `/admin/*`), `AdminSidebar` + `AdminTitle` + vùng nội dung riêng, `AdminPreviewBar` (nghe thử riêng, KHÔNG ghi lượt nghe vào thống kê), `Toaster` riêng, `error.tsx` riêng. Mọi trang admin mới của plan này (Analytics, chi tiết, Listening, Manage…) nằm trong khung này; thêm mục điều hướng ở `ADMIN_NAV` (`components/admin-sidebar.tsx`).
+
 ## 1. Làm cái gì, nói bằng lời thường
 
 ### A. Tab admin mới **Analytics** (cạnh Users / Artists / Tracks / Playlists)

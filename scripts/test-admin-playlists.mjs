@@ -12,7 +12,7 @@ let fails = 0;
 const check = (n, ok, x = "") => (ok || fails++, console.log(`${ok ? "PASS" : "FAIL"}  ${n}${ok ? "" : "  " + x}`));
 
 const manifest = JSON.parse(readFileSync(".next/server/server-reference-manifest.json", "utf8")).node;
-const actionId = (name) => Object.entries(manifest).find(([, v]) => v.exportedName === name && v.filename.endsWith("(app)/admin/playlists/actions.ts"))?.[0];
+const actionId = (name) => Object.entries(manifest).find(([, v]) => v.exportedName === name && v.filename.endsWith("(admin)/admin/playlists/actions.ts"))?.[0];
 const call = async (name, args, cookie) => (await fetch(`${base}/admin/playlists`, { method: "POST", headers: { "Next-Action": actionId(name), "Content-Type": "text/plain;charset=UTF-8", cookie }, body: JSON.stringify(args) })).text();
 const row = async (id) => (await svc.from("playlists").select("*").eq("id", id).maybeSingle()).data;
 const page = async (path, cookie) => (await fetch(base + path, { headers: { cookie } })).text();

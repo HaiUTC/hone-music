@@ -34,7 +34,7 @@ try {
     return { ...u, cookie: Object.entries(jar).map(([k, v]) => `${k}=${v}`).join("; ") };
   };
   const admin = await mk("admin", "admin"), user = await mk("user"), victim = await mk("victim");
-  const file = "(app)/admin/users/actions.ts";
+  const file = "(admin)/admin/users/actions.ts";
   const page = (cookie) => fetch(`${base}/admin/users`, { redirect: "manual", headers: { cookie } });
 
   // trang

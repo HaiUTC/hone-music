@@ -2,7 +2,7 @@
 
 import { useRef, useState } from "react";
 import { PencilSimple, X } from "@phosphor-icons/react/dist/ssr";
-import { createArtist, updateArtist } from "@/app/(app)/admin/artists/actions";
+import { createArtist, updateArtist } from "@/app/(admin)/admin/artists/actions";
 import Cover from "@/components/cover";
 import { useDismiss } from "@/hooks/use-dismiss";
 import type { ImageShape } from "@/infra/image-to-webp";

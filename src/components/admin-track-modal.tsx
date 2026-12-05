@@ -2,7 +2,7 @@
 
 import { useRef, useState } from "react";
 import { MusicNotesSimple, PencilSimple, X } from "@phosphor-icons/react/dist/ssr";
-import { createTrack, setTrackAccess, updateTrack } from "@/app/(app)/admin/tracks/actions";
+import { createTrack, setTrackAccess, updateTrack } from "@/app/(admin)/admin/tracks/actions";
 import TrackAiTags from "@/components/admin-track-ai-tags";
 import Cover from "@/components/cover";
 import SearchSelect from "@/components/search-select";

@@ -15,7 +15,7 @@ const check = (n, ok, x = "") => (ok || fails++, console.log(`${ok ? "PASS" : "F
 const png = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==", "base64");
 
 const manifest = JSON.parse(readFileSync(".next/server/server-reference-manifest.json", "utf8")).node;
-const actionId = (name) => Object.entries(manifest).find(([, v]) => v.exportedName === name && v.filename.endsWith("(app)/admin/artists/actions.ts"))?.[0];
+const actionId = (name) => Object.entries(manifest).find(([, v]) => v.exportedName === name && v.filename.endsWith("(admin)/admin/artists/actions.ts"))?.[0];
 const call = async (name, args, cookie) => (await fetch(`${base}/admin/artists`, { method: "POST", headers: { "Next-Action": actionId(name), "Content-Type": "text/plain;charset=UTF-8", cookie }, body: JSON.stringify(args) })).text();
 const row = async (id) => (await svc.from("artists").select("*").eq("id", id).maybeSingle()).data;
 const alive = async (k) => (await fetch(`${R2_PUBLIC_URL}/${k}`, { headers: { Range: "bytes=0-0" } })).status < 300;

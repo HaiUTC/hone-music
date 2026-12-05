@@ -19,7 +19,7 @@ if (!R2_PREMIUM_BUCKET || !STREAM_BASE_URL || !STREAM_SIGNING_KEY) { console.log
 
 const mp3 = Buffer.concat([Buffer.from("ID3\x04\x00\x00\x00\x00\x00\x00"), Buffer.alloc(3000, 7)]);
 const manifest = JSON.parse(readFileSync(".next/server/server-reference-manifest.json", "utf8")).node;
-const actionId = (name) => Object.entries(manifest).find(([, v]) => v.exportedName === name && v.filename.endsWith("(app)/admin/tracks/actions.ts"))?.[0];
+const actionId = (name) => Object.entries(manifest).find(([, v]) => v.exportedName === name && v.filename.endsWith("(admin)/admin/tracks/actions.ts"))?.[0];
 const call = async (name, args, cookie) => (await fetch(`${base}/admin/tracks`, { method: "POST", headers: { "Next-Action": actionId(name), "Content-Type": "text/plain;charset=UTF-8", cookie }, body: JSON.stringify(args) })).text();
 const row = async (id) => (await svc.from("tracks").select("*").eq("id", id).maybeSingle()).data;
 const inBucket = async (Bucket, Key) => r2.send(new HeadObjectCommand({ Bucket, Key })).then(() => true, () => false);

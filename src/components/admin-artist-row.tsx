@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useState, useTransition } from "react";
-import { deleteArtist } from "@/app/(app)/admin/artists/actions";
+import { deleteArtist } from "@/app/(admin)/admin/artists/actions";
 import ArtistModal, { type ArtistForm } from "@/components/admin-artist-modal";
 import DeleteArtistModal from "@/components/admin-delete-artist-modal";
 import Cover from "@/components/cover";

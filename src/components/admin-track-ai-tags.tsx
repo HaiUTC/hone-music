@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { getTrackAiInfo, reindexTrackAi, saveTrackAiTags, type TrackAiInfo } from "@/app/(app)/admin/tracks/ai-actions";
+import { getTrackAiInfo, reindexTrackAi, saveTrackAiTags, type TrackAiInfo } from "@/app/(admin)/admin/tracks/ai-actions";
 import { MAX_MOODS, MOOD_VOCAB } from "@/use-cases/ai-constants";
 import { toast } from "@/stores/toast-store";
 

@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { deleteUser, setUserRole } from "@/app/(app)/admin/users/actions";
+import { deleteUser, setUserRole } from "@/app/(admin)/admin/users/actions";
 import { toast } from "@/stores/toast-store";
 
 type U = { id: string; display_name: string; email: string; role: string; created_at: string };
