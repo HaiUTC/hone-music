@@ -7,7 +7,7 @@ import { createQueryEmbedCache } from "@/use-cases/query-embed-cache";
 import { aboveMin, pinFirst, rrf, type RankedList } from "@/use-cases/rrf";
 
 /** Embedding của câu truy vấn, giữ 10 phút trong bộ nhớ server (giảm số lần gọi AI khi nhiều người / bấm lại cùng một câu). */
-const queryCache = createQueryEmbedCache();
+export const queryCache = createQueryEmbedCache(); // export: hàng đợi mood (recommend/queue-ai.ts) dùng chung
 
 type Profile = { track_id: string; similarity: number };
 type Chunk = { track_id: string; idx: number; content: string; similarity: number };
