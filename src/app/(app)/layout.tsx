@@ -9,6 +9,7 @@ import PlayerBar from "@/components/player-bar";
 import QueuePanel from "@/components/queue-panel";
 import Sidebar from "@/components/sidebar";
 import Toaster from "@/components/toaster";
+import TrackMenuHost from "@/components/track-menu-host";
 import UpgradeDialog from "@/components/upgrade-dialog";
 
 export default function AppLayout({ children }: { children: React.ReactNode }) {
@@ -27,6 +28,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
       </div>
       <PlayerBar />
       <Toaster />
+      <TrackMenuHost />
       <UpgradeDialog />
     </div>
   );

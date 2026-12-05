@@ -5,9 +5,10 @@ import { Clock, Lock, Play } from "@phosphor-icons/react/dist/ssr";
 import Cover from "@/components/cover";
 import LikeButton from "@/components/like-button";
 import PlayButton from "@/components/play-button";
-import TrackRowMenu from "@/components/track-row-menu";
+import TrackMenuButton from "@/components/track-menu-button";
 import type { ListTrack, PlaySource } from "@/domain/types";
 import { useEntitlement } from "@/stores/entitlement-store";
+import { openTrackMenuAt } from "@/stores/track-menu-store";
 import { useLikes } from "@/stores/likes-store";
 import { usePlayer } from "@/stores/player-store";
 import { useUpgrade } from "@/stores/upgrade-store";
@@ -21,7 +22,7 @@ const cols = (dateAdded?: boolean) =>
 const FIRST = 5;
 const MAX = 10;
 
-/** heading bỏ trống = không có tiêu đề; all = hiện hết (không "See more"); removeFrom = id playlist → mỗi dòng có "…" gỡ bài; source = nguồn phát cho thống kê (playlist / nghệ sĩ / liked / search); dateAdded = hiện hàng tiêu đề (# · Title · Date added · ⏱) + cột ngày. */
+/** heading bỏ trống = không có tiêu đề; all = hiện hết (không "See more"); removeFrom = id playlist → menu "…" của dòng có thêm "Remove from this playlist" (mọi dòng đều có menu "…" / chuột phải); source = nguồn phát cho thống kê (playlist / nghệ sĩ / liked / search); dateAdded = hiện hàng tiêu đề (# · Title · Date added · ⏱) + cột ngày. */
 export default function TrackList({ tracks, heading, max = MAX, all, actions, toolbar, removeFrom, dateAdded, source, empty = "No songs yet." }: { tracks: ListTrack[]; heading?: string; max?: number; all?: boolean; actions?: ReactNode; toolbar?: ReactNode; removeFrom?: string; dateAdded?: boolean; source?: PlaySource; empty?: string }) {
   const { queue, index, playing, play } = usePlayer();
   const liked = useLikes((s) => s.ids);
@@ -57,7 +58,7 @@ export default function TrackList({ tracks, heading, max = MAX, all, actions, to
           const current = t.id === currentId;
           const locked = isLocked(t, isPremium); // bài Premium + người Free: hiện khoá, bấm → dialog nâng cấp (không phát)
           return (
-            <li key={t.id} title={locked ? "Premium only" : undefined} className={`group/row ${cols(dateAdded)} h-14 rounded px-4 ${locked ? "opacity-45" : "hover:bg-white/10"}`}>
+            <li key={t.id} onContextMenu={(e) => openTrackMenuAt(e, t, removeFrom)} title={locked ? "Premium only" : undefined} className={`group/row ${cols(dateAdded)} h-14 rounded px-4 ${locked ? "opacity-45" : "hover:bg-white/10"}`}>
               <button
                 disabled={!t.src}
                 onClick={() => (locked ? showUpgrade(`“${t.title}” is for Premium members.`) : play(playable, playable.findIndex((x) => x.id === t.id), source))}
@@ -78,7 +79,7 @@ export default function TrackList({ tracks, heading, max = MAX, all, actions, to
               {dateAdded && <span suppressHydrationWarning className="truncate text-sm text-muted">{t.addedAt ? fmtDate(t.addedAt) : ""}</span>}
               <LikeButton trackId={t.id} title={t.title} className={liked.has(t.id) ? "" : "opacity-0 focus-visible:opacity-100 group-hover/row:opacity-100"} />
               <span className="text-right text-sm text-muted tabular-nums">{fmt(t.duration)}</span>
-              {removeFrom ? <TrackRowMenu playlistId={removeFrom} trackId={t.id} title={t.title} /> : <span />}
+              <TrackMenuButton track={t} playlistId={removeFrom} />
             </li>
           );
         })}

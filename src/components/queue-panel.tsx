@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { X } from "@phosphor-icons/react/dist/ssr";
 import Cover from "@/components/cover";
+import TrackMenuButton from "@/components/track-menu-button";
 import type { PlayerTrack } from "@/domain/types";
 import { useRecentTracks } from "@/hooks/use-recent-tracks";
 import { useEntitlement } from "@/stores/entitlement-store";
@@ -11,6 +12,7 @@ import { usePlayer } from "@/stores/player-store";
 import { useUpgrade } from "@/stores/upgrade-store";
 import { isLocked } from "@/use-cases/is-locked";
 import { useRightPanel } from "@/stores/right-panel-store";
+import { openTrackMenuAt } from "@/stores/track-menu-store";
 
 type Tab = "queue" | "recent";
 const TABS: [Tab, string][] = [["queue", "Queue"], ["recent", "Recently played"]];
@@ -43,7 +45,7 @@ function Row({ track, current, onPlay, onRemove }: { track: PlayerTrack; current
   const locked = isLocked(track, useEntitlement((s) => s.isPremium)); // bài Premium + người Free: mờ như bị vô hiệu hoá, bấm → dialog nâng cấp
   const showUpgrade = useUpgrade((s) => s.show);
   return (
-    <li title={locked ? "Premium only" : undefined} className={`group flex items-center gap-1 rounded ${locked ? "opacity-45" : "hover:bg-hover"}`}>
+    <li onContextMenu={(e) => openTrackMenuAt(e, track)} title={locked ? "Premium only" : undefined} className={`group flex items-center gap-1 rounded ${locked ? "opacity-45" : "hover:bg-hover"}`}>
       <button onClick={locked ? () => showUpgrade(`“${track.title}” is for Premium members.`) : onPlay} className={`flex min-w-0 flex-1 items-center gap-3 p-2 text-left ${locked ? "cursor-not-allowed" : "cursor-pointer"}`}>
         <Cover src={track.cover} className="size-12 shrink-0" />
         <span className="min-w-0">
@@ -51,6 +53,7 @@ function Row({ track, current, onPlay, onRemove }: { track: PlayerTrack; current
           <span className="block truncate text-xs text-muted">{track.artist}</span>
         </span>
       </button>
+      <TrackMenuButton track={track} reveal="group" size={22} className={onRemove ? "" : "mr-2"} />
       {onRemove && <button aria-label={`Remove ${track.title} from queue`} onClick={onRemove} className="mr-2 text-muted opacity-0 group-hover:opacity-100 hover:text-white focus-visible:opacity-100"><X size={16} /></button>}
     </li>
   );

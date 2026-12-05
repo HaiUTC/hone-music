@@ -2,14 +2,16 @@
 
 import Link from "next/link";
 import Cover from "@/components/cover";
+import TrackMenuButton from "@/components/track-menu-button";
 import type { Hit } from "@/use-cases/search";
 import { useEntitlement } from "@/stores/entitlement-store";
 import { usePlayer } from "@/stores/player-store";
+import { openTrackMenuAt } from "@/stores/track-menu-store";
 import { useUpgrade } from "@/stores/upgrade-store";
 import { isLocked } from "@/use-cases/is-locked";
 
 const BADGE = { artist: "Artist", song: "Song", playlist: "Playlist" };
-const row = "grid w-full grid-cols-[minmax(0,1fr)_auto] items-center gap-4 rounded-md p-2 text-left hover:bg-white/10";
+const row = "grid min-w-0 flex-1 grid-cols-[minmax(0,1fr)_auto] items-center gap-4 rounded-md p-2 text-left hover:bg-white/10";
 
 /** Danh sách kết quả gộp (bài / playlist / nghệ sĩ) kèm nhãn loại. Bấm bài = phát. */
 export default function ResultList({ hits }: { hits: Hit[] }) {
@@ -44,7 +46,7 @@ export default function ResultList({ hits }: { hits: Hit[] }) {
           </>
         );
         return (
-          <li key={`${h.kind}-${h.id}`}>
+          <li key={`${h.kind}-${h.id}`} className="group/row flex items-center gap-1" onContextMenu={h.kind === "song" && h.track ? (e) => openTrackMenuAt(e, h.track!) : undefined}>
             {h.kind === "song" ? (
               <button disabled={!h.track?.src} title={isLocked(h.track, isPremium) ? "Premium only" : undefined}
                 onClick={() => (isLocked(h.track, isPremium) ? showUpgrade(`“${h.title}” is for Premium members.`) : play(songs, songs.findIndex((s) => s.id === h.id), { type: "search" }))}
@@ -52,6 +54,7 @@ export default function ResultList({ hits }: { hits: Hit[] }) {
             ) : (
               <Link href={h.href} className={row}>{body}</Link>
             )}
+            {h.kind === "song" && h.track ? <TrackMenuButton track={h.track} /> : <span className="w-7 shrink-0" />}
           </li>
         );
       })}
