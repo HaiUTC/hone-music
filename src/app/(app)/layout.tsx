@@ -3,6 +3,7 @@ import AddPanel from "@/components/add-panel";
 import AutoplayBridge from "@/components/autoplay-bridge";
 import AppHeader from "@/components/app-header";
 import EntitlementLoader from "@/components/entitlement-loader";
+import ImmersivePlayer from "@/components/immersive-player";
 import LikesLoader from "@/components/likes-loader";
 import NowPlayingPanel from "@/components/now-playing-panel";
 import LyricsPanel from "@/components/lyrics-panel";
@@ -29,6 +30,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
         <QueuePanel />
       </div>
       <PlayerBar />
+      <ImmersivePlayer />
       <Toaster />
       <TrackMenuHost />
       <UpgradeDialog />

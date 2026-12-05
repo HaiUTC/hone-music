@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
-import { MicrophoneStage, MonitorPlay, Pause, Play, Queue, Repeat, RepeatOnce, Shuffle, SkipBack, SkipForward, SpeakerHigh, SpeakerLow, SpeakerX } from "@phosphor-icons/react/dist/ssr";
+import { ArrowsOut, Lock, MicrophoneStage, MonitorPlay, Pause, Play, Queue, Repeat, RepeatOnce, Shuffle, SkipBack, SkipForward, SpeakerHigh, SpeakerLow, SpeakerX } from "@phosphor-icons/react/dist/ssr";
 import Cover from "@/components/cover";
 import LikeButton from "@/components/like-button";
 import Slider from "@/components/slider";
@@ -12,10 +12,13 @@ import { useUserId } from "@/hooks/use-user-id";
 import { useAddPanel } from "@/stores/add-panel-store";
 import { useClock } from "@/stores/clock-store";
 import { useEntitlement } from "@/stores/entitlement-store";
+import { useImmersive } from "@/stores/immersive-store";
 import { usePlayer } from "@/stores/player-store";
 import { useRightPanel, type RightPanel } from "@/stores/right-panel-store";
 import { addPlayed } from "@/stores/recently-played";
 import { toast } from "@/stores/toast-store";
+import { useUpgrade } from "@/stores/upgrade-store";
+import { IMMERSIVE_UPGRADE_REASON, immersiveAccess } from "@/use-cases/immersive";
 
 const fmt = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
 const btn = "text-muted hover:text-white disabled:opacity-40 disabled:hover:text-muted";
@@ -27,6 +30,7 @@ export default function PlayerBar() {
   const time = useClock((s) => s.time);
   const setTime = useClock((s) => s.setTime);
   const panel = useRightPanel((s) => s.panel);
+  const premium = useEntitlement((s) => s.isPremium);
   const [dur, setDur] = useState(0);
   const consumePendingSeek = usePlaybackPersistence(audio); // lưu / khôi phục bài đang nghe (IndexedDB)
   usePlayTracking(audio); // đo thời gian nghe thật → /api/events
@@ -83,6 +87,7 @@ export default function PlayerBar() {
   const onLoaded = (a: HTMLAudioElement) => {
     failures.current = 0;
     setDur(a.duration);
+    useClock.getState().setDuration(a.duration);
     const t = consumePendingSeek(); // thời điểm đã lưu của bài vừa khôi phục
     if (t !== null && t > 0 && t < a.duration) { a.currentTime = t; setTime(t); }
   };
@@ -172,6 +177,11 @@ export default function PlayerBar() {
         <button aria-label="Now playing view" aria-pressed={panel === "now-playing"} onClick={togglePanel("now-playing")} className={`${btn} ${on(panel === "now-playing")}`}><MonitorPlay size={20} /></button>
         <button aria-label="Lyrics" aria-pressed={panel === "lyrics"} onClick={togglePanel("lyrics")} className={`${btn} ${on(panel === "lyrics")}`}><MicrophoneStage size={20} /></button>
         <button aria-label="Queue" aria-pressed={panel === "queue"} onClick={togglePanel("queue")} className={`${btn} ${on(panel === "queue")}`}><Queue size={20} /></button>
+        <button aria-label="Full screen lyrics" title={premium === false ? "Premium only" : "Full screen lyrics"}
+          onClick={() => (immersiveAccess(premium) === "open" ? useImmersive.getState().show() : useUpgrade.getState().show(IMMERSIVE_UPGRADE_REASON))}
+          className={`${btn} relative ${premium === false ? "opacity-60" : ""}`}>
+          <ArrowsOut size={20} />{premium === false && <Lock size={9} weight="fill" className="absolute -top-1 -right-1 text-brand" />}
+        </button>
         <button aria-label="Mute" onClick={() => setVolume(volume === 0 ? 1 : 0)} className={btn}><VolumeIcon size={20} /></button>
         <Slider label="Volume" value={volume} max={1} className="w-24" onChange={setVolume} />
       </div>

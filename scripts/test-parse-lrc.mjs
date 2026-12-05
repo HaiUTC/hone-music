@@ -47,6 +47,10 @@ useClock.getState().seek?.(42);
 check("clock store: gọi hàm tua đã đăng ký", got === 42);
 c.setSeek(null);
 check("clock store: gỡ hàm tua", useClock.getState().seek === null);
+c.setDuration(215.4);
+check("clock store: lưu độ dài bài (cho thanh tua ở màn hình toàn màn hình)", useClock.getState().duration === 215.4);
+c.setDuration(NaN); check("clock store: duration NaN (bài chưa nạp xong) → 0, không làm hỏng thanh tua", useClock.getState().duration === 0);
+c.setDuration(Infinity); check("clock store: duration Infinity (luồng chưa biết độ dài) → 0", useClock.getState().duration === 0);
 
 console.log(fails ? `\n${fails} FAIL` : "\nALL PASS");
 process.exit(fails ? 1 : 0);
