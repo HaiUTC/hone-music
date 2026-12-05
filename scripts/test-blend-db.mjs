@@ -33,9 +33,9 @@ const blendsOf = async (a, b) => (await must(svc.from("blends").select("*").in("
 const playlistsNamed = async () => (await must(svc.from("playlists").select("id,name,owner_id,is_public").like("name", `%${tag}%`)));
 
 try {
-  const probe = await svc.from("blends").select("id", { head: true, count: "exact" });
+  const probe = await svc.from("blends").select("id").limit(1); // KHÔNG dùng head:true: HEAD không có thân nên bảng thiếu vẫn không báo lỗi
   if (probe.error) { console.log("Chưa chạy migration 0013_discovery.sql:", probe.error.message); process.exit(2); }
-  const emb = await svc.from("track_embeddings").select("track_id", { head: true, count: "exact" });
+  const emb = await svc.from("track_embeddings").select("track_id").limit(1);
   if (emb.error) { console.log("Chưa chạy migration 0012_ai_tracks.sql:", emb.error.message); process.exit(2); }
 
   const [A, B, C, X] = [await mkUser("a"), await mkUser("b"), await mkUser("c"), await mkUser("x")];

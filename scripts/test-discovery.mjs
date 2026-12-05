@@ -46,7 +46,7 @@ const names = (list, m) => onlyTest(list).map((t) => m.get(t.id)).join(",");
 try {
   // ── migration đã chạy chưa
   for (const [table, mig] of [["play_events", "0010_events.sql"], ["track_embeddings", "0012_ai_tracks.sql"]]) {
-    const p = await svc.from(table).select("*", { head: true, count: "exact" }).limit(1);
+    const p = await svc.from(table).select("*").limit(1); // không dùng head:true (bảng thiếu vẫn không báo lỗi)
     if (p.error) { console.log(`Chưa chạy migration ${mig}:`, p.error.message); process.exit(2); }
   }
 
