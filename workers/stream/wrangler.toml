@@ -1,0 +1,22 @@
+# Worker `hone-stream`: phát nhạc Premium từ bucket R2 private. Triển khai (Alex chạy tay, cần đăng nhập Cloudflare):
+#   cd workers/stream
+#   npx wrangler login
+#   npx wrangler secret put STREAM_SIGNING_KEY   # dán đúng giá trị STREAM_SIGNING_KEY của app (≥ 32 ký tự)
+#   npx wrangler deploy
+name = "hone-stream"
+main = "src/index.ts"
+compatibility_date = "2025-09-01"
+workers_dev = false # không mở URL *.workers.dev; chỉ chạy ở domain riêng bên dưới
+
+# Custom Domain (domain honetrade.com phải nằm trong tài khoản Cloudflare này; wrangler deploy tự tạo DNS + chứng chỉ)
+routes = [{ pattern = "stream-music.honetrade.com", custom_domain = true }]
+
+[[r2_buckets]]
+binding = "BUCKET"
+bucket_name = "hone-media-premium" # bucket PRIVATE: không bật public / r2.dev
+
+[vars]
+# Origin được phép gọi (CORS), phân tách bằng dấu phẩy. Thêm / bớt khi đổi domain app.
+ALLOWED_ORIGINS = "http://localhost:3000,https://music.honetrade.com,https://hone-music.vercel.app"
+
+# Secret (KHÔNG ghi ở đây): STREAM_SIGNING_KEY — đặt bằng `wrangler secret put`.

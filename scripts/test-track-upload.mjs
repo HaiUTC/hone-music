@@ -1,5 +1,6 @@
 // Chạy: node scripts/test-track-upload.mjs (Node >= 22.18)
-import { plainText, audioKeyFor, AUDIO_MAX_BYTES, isTrackAudioKey, isTrackCoverKey, ownTrackKeys, parseAudioUpload, parseTrackInput, trackCoverKeyFor } from "../src/use-cases/track-upload.ts";
+import "./lib/ts-alias.mjs"; // track-upload.ts import track-key-access bằng alias "@/"
+const { plainText, audioKeyFor, AUDIO_MAX_BYTES, isTrackAudioKey, isTrackCoverKey, ownTrackKeys, parseAudioUpload, parseTrackInput, trackCoverKeyFor } = await import("../src/use-cases/track-upload.ts");
 
 let fails = 0;
 const check = (n, ok, x = "") => (ok || fails++, console.log(`${ok ? "PASS" : "FAIL"}  ${n}${ok ? "" : "  " + x}`));
@@ -50,5 +51,24 @@ r = parseTrackInput(id, { ...base, lyrics: "[00:01.00]hi\r\n[00:02.00]yo  ", lyr
 check("lyric: chuẩn hoá xuống dòng, cắt khoảng trắng, giữ nguồn lrclib", r.value.lyrics === "[00:01.00]hi\n[00:02.00]yo" && r.value.lyrics_source === "lrclib");
 check("lyric có chữ mà nguồn thiếu / lạ → manual", ["manual", undefined, "suno", "evil"].every((s) => parseTrackInput(id, { ...base, lyrics: "la la", lyricsSource: s }, true).value.lyrics_source === (s === "lrclib" ? "lrclib" : "manual")));
 check("lyric > 50 KB bị từ chối, đúng 51200 ký tự được", "error" in parseTrackInput(id, { ...base, lyrics: "a".repeat(51201) }, true) && !("error" in parseTrackInput(id, { ...base, lyrics: "a".repeat(51200) }, true)));
+
+// ── Premium: key + access
+const pk = audioKeyFor(id, "mp3", "premium"), pm4 = audioKeyFor(id, "m4a", "premium");
+check("audioKeyFor premium → premium/tracks/<id>/…; mặc định vẫn là free", pk.startsWith(`premium/tracks/${id}/`) && pm4.endsWith(".m4a") && audioKeyFor(id, "mp3").startsWith(`tracks/${id}/`) && audioKeyFor(id, "mp3", "free").startsWith(`tracks/${id}/`));
+check("isTrackAudioKey nhận cả key premium (đúng bài) nhưng không nhận bài khác / cover", isTrackAudioKey(id, pk) && isTrackAudioKey(id, pm4) && !isTrackAudioKey(other, pk) && !isTrackCoverKey(id, pk));
+check("ảnh bìa luôn ở tracks/<id>/ (public), không bao giờ premium", trackCoverKeyFor(id, "webp").startsWith(`tracks/${id}/`));
+check("ownTrackKeys: key premium của đúng bài được xoá; bài khác / traversal thì không", ownTrackKeys(id, [pk, ak]).length === 2 && ownTrackKeys(id, [audioKeyFor(other, "mp3", "premium"), `premium/tracks/${id}/../${other}/x.mp3`, `premium/${id}/x.mp3`]).length === 0);
+const pbase = { title: "Song", artistId: art, audioKey: pk, duration: 200, lyrics: "", access: "premium" };
+r = parseTrackInput(id, pbase, true);
+check("tạo premium hợp lệ: key premium + access premium → access=premium trong thay đổi", r.value?.access === "premium" && r.value.audio_key === pk);
+r = parseTrackInput(id, base, true);
+check("không gửi access → free; key free → access=free", r.value?.access === "free");
+check("KHOÁ LỖ HỔNG: xin key free rồi khai access=premium → từ chối", "error" in parseTrackInput(id, { ...base, access: "premium" }, true));
+check("KHOÁ LỖ HỔNG: key premium mà access=free / thiếu access → từ chối", "error" in parseTrackInput(id, { ...pbase, access: "free" }, true) && "error" in parseTrackInput(id, { ...pbase, access: undefined }, true));
+check("access lạ → từ chối", ["Premium", "paid", "", null, 5].every((a) => "error" in parseTrackInput(id, { ...pbase, access: a }, true)));
+check("link ngoài không thể Premium (cũng không phải key do mình cấp)", "error" in parseTrackInput(id, { ...pbase, audioKey: "https://x.com/a.mp3" }, true));
+check("key premium của bài khác → từ chối", "error" in parseTrackInput(id, { ...pbase, audioKey: audioKeyFor(other, "mp3", "premium") }, true));
+check("sửa KHÔNG gửi file: access bị bỏ qua (đổi access của file đã lưu phải qua setTrackAccess)", !("access" in parseTrackInput(id, { ...base, audioKey: undefined, duration: undefined, access: "premium" }, false).value));
+check("sửa có file mới premium → access=premium đi cùng audio_key", parseTrackInput(id, pbase, false).value.access === "premium");
 console.log(fails ? `\n${fails} FAIL` : "\nALL PASS");
 process.exit(fails ? 1 : 0);

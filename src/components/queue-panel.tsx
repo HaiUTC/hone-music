@@ -6,7 +6,10 @@ import { X } from "@phosphor-icons/react/dist/ssr";
 import Cover from "@/components/cover";
 import type { PlayerTrack } from "@/domain/types";
 import { useRecentTracks } from "@/hooks/use-recent-tracks";
+import { useEntitlement } from "@/stores/entitlement-store";
 import { usePlayer } from "@/stores/player-store";
+import { useUpgrade } from "@/stores/upgrade-store";
+import { isLocked } from "@/use-cases/is-locked";
 import { useRightPanel } from "@/stores/right-panel-store";
 
 type Tab = "queue" | "recent";
@@ -37,9 +40,11 @@ export default function QueuePanel() {
 }
 
 function Row({ track, current, onPlay, onRemove }: { track: PlayerTrack; current?: boolean; onPlay: () => void; onRemove?: () => void }) {
+  const locked = isLocked(track, useEntitlement((s) => s.isPremium)); // bài Premium + người Free: mờ như bị vô hiệu hoá, bấm → dialog nâng cấp
+  const showUpgrade = useUpgrade((s) => s.show);
   return (
-    <li className="group flex items-center gap-1 rounded hover:bg-hover">
-      <button onClick={onPlay} className="flex min-w-0 flex-1 cursor-pointer items-center gap-3 p-2 text-left">
+    <li title={locked ? "Premium only" : undefined} className={`group flex items-center gap-1 rounded ${locked ? "opacity-45" : "hover:bg-hover"}`}>
+      <button onClick={locked ? () => showUpgrade(`“${track.title}” is for Premium members.`) : onPlay} className={`flex min-w-0 flex-1 items-center gap-3 p-2 text-left ${locked ? "cursor-not-allowed" : "cursor-pointer"}`}>
         <Cover src={track.cover} className="size-12 shrink-0" />
         <span className="min-w-0">
           <span className={`block truncate text-sm ${current ? "text-brand" : ""}`}>{track.title}</span>
@@ -95,7 +100,7 @@ function RecentTab() {
   const playable = tracks.filter((t) => t.src);
   return (
     <ul>
-      {tracks.map((t) => <Row key={t.id} track={t} current={t.id === currentId} onPlay={() => t.src && play(playable, playable.findIndex((x) => x.id === t.id))} />)}
+      {tracks.map((t) => <Row key={t.id} track={t} current={t.id === currentId} onPlay={() => t.src && play(playable, playable.findIndex((x) => x.id === t.id), { type: "queue" })} />)}
     </ul>
   );
 }

@@ -7,12 +7,15 @@ import Cover from "@/components/cover";
 import LikeButton from "@/components/like-button";
 import Slider from "@/components/slider";
 import { usePlaybackPersistence } from "@/hooks/use-playback-persistence";
+import { usePlayTracking } from "@/hooks/use-play-tracking";
 import { useUserId } from "@/hooks/use-user-id";
 import { useAddPanel } from "@/stores/add-panel-store";
 import { useClock } from "@/stores/clock-store";
+import { useEntitlement } from "@/stores/entitlement-store";
 import { usePlayer } from "@/stores/player-store";
 import { useRightPanel, type RightPanel } from "@/stores/right-panel-store";
 import { addPlayed } from "@/stores/recently-played";
+import { toast } from "@/stores/toast-store";
 
 const fmt = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
 const btn = "text-muted hover:text-white disabled:opacity-40 disabled:hover:text-muted";
@@ -26,6 +29,9 @@ export default function PlayerBar() {
   const panel = useRightPanel((s) => s.panel);
   const [dur, setDur] = useState(0);
   const consumePendingSeek = usePlaybackPersistence(audio); // lưu / khôi phục bài đang nghe (IndexedDB)
+  usePlayTracking(audio); // đo thời gian nghe thật → /api/events
+  const failures = useRef(0); // số bài lỗi liên tiếp: ≥ 3 thì dừng, không lướt hết hàng đợi
+  const retriedFor = useRef<string | null>(null); // bài đã thử xin link mới 1 lần (token Worker hết hạn giữa chừng)
 
   // đổi bài → nạp src mới, tự phát nếu đang ở trạng thái playing
   useEffect(() => {
@@ -75,9 +81,41 @@ export default function PlayerBar() {
   }, [track]);
 
   const onLoaded = (a: HTMLAudioElement) => {
+    failures.current = 0;
     setDur(a.duration);
     const t = consumePendingSeek(); // thời điểm đã lưu của bài vừa khôi phục
     if (t !== null && t > 0 && t < a.duration) { a.currentTime = t; setTime(t); }
+  };
+
+  // <audio> báo lỗi: dò xem vì sao (redirect:"manual" → 302 là "link tốt nhưng tải hỏng / hết hạn"; 403 = cần Premium; 401 = hết phiên)
+  const onError = async () => {
+    const a = audio.current;
+    const st = usePlayer.getState();
+    const cur = st.queue[st.index];
+    if (!a || !a.error || !cur || !cur.src) return;
+    const at = a.currentTime;
+    let why: "retry" | "premium" | "signin" | "other" = "other";
+    if (cur.src.startsWith("/api/stream/")) {
+      try {
+        const r = await fetch(cur.src, { redirect: "manual", cache: "no-store" });
+        if (r.type === "opaqueredirect") why = "retry";
+        else if (r.status === 403) why = "premium";
+        else if (r.status === 401) why = "signin";
+      } catch { /* mạng lỗi → coi như lỗi thường */ }
+    }
+    const now = usePlayer.getState();
+    if (now.queue[now.index]?.id !== cur.id) return; // trong lúc dò đã chuyển bài
+    if (why === "retry" && retriedFor.current !== cur.id) {
+      retriedFor.current = cur.id; // xin link mới (token mới) và phát tiếp đúng giây cũ, đúng 1 lần
+      a.addEventListener("loadedmetadata", () => { if (at > 0 && at < a.duration) a.currentTime = at; }, { once: true });
+      a.src = cur.src;
+      a.play().catch(() => usePlayer.getState().pause());
+      return;
+    }
+    if (why === "premium") { useEntitlement.getState().set(false); toast("Premium required to play this song"); }
+    else toast(why === "signin" ? "Please sign in again" : `Can't play “${cur.title}”`);
+    failures.current += 1;
+    if (failures.current >= 3) { failures.current = 0; now.pause(); } else now.next(true);
   };
 
   const onEnded = () => {
@@ -95,7 +133,7 @@ export default function PlayerBar() {
 
   return (
     <footer className="grid h-[72px] grid-cols-[1fr_2fr_1fr] items-center gap-4 px-4">
-      <audio ref={audio} preload="auto" onTimeUpdate={(e) => setTime(e.currentTarget.currentTime)} onLoadedMetadata={(e) => onLoaded(e.currentTarget)} onEnded={onEnded} />
+      <audio ref={audio} preload="auto" onTimeUpdate={(e) => setTime(e.currentTarget.currentTime)} onLoadedMetadata={(e) => onLoaded(e.currentTarget)} onEnded={onEnded} onError={onError} />
 
       <div className="flex min-w-0 items-center gap-3">
         {track && (

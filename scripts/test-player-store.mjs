@@ -1,5 +1,8 @@
 // Test logic hàng đợi. Chạy: node scripts/test-player-store.mjs (Node >= 22.18, tự strip TS)
-import { usePlayer } from "../src/stores/player-store.ts";
+import "./lib/ts-alias.mjs"; // player-store import entitlement-store / upgrade-store bằng alias "@/"
+const { usePlayer } = await import("../src/stores/player-store.ts");
+const { useEntitlement } = await import("../src/stores/entitlement-store.ts");
+const { useUpgrade } = await import("../src/stores/upgrade-store.ts");
 
 let fails = 0;
 const check = (n, ok, x = "") => (ok || fails++, console.log(`${ok ? "PASS" : "FAIL"}  ${n}${ok ? "" : "  " + x}`));
@@ -32,5 +35,50 @@ check("remove bài đang phát / bài đã qua / ngoài phạm vi: bỏ qua", s(
 s().clearNext(); check("clearNext: giữ đến bài đang phát (a,b)", s().queue.map((x) => x.id).join() === "a,b" && s().index === 1);
 s().clearNext(); check("clearNext khi hết bài sắp phát: không đổi", s().queue.length === 2);
 s().setVolume(0.3); check("setVolume", s().volume === 0.3);
+// source (thống kê): tham số tuỳ chọn, không đổi hành vi phát
+usePlayer.setState({ source: null });
+s().play(q, 0); check("play không truyền source → source = null", s().source === null && s().playing && s().queue.length === 3);
+s().play(q, 1, { type: "playlist", id: "p1" }); check("play(queue, i, source) lưu source", s().source?.type === "playlist" && s().source?.id === "p1" && s().index === 1);
+s().next(); s().jump(0); s().toggle(); check("next / jump / toggle giữ nguyên source", s().source?.id === "p1");
+s().play(q, 0); check("play lần sau không truyền source → xoá source cũ", s().source === null);
+
+// ── Khoá bài Premium (người Free). Chưa biết quyền (null) → các test phía trên đã chứng minh hành vi y như cũ.
+const P = (id) => ({ ...t(id), access: "premium" }); // bài Premium
+const ent = (v) => useEntitlement.setState({ isPremium: v });
+const dlg = () => useUpgrade.getState();
+const closeDlg = () => useUpgrade.setState({ open: false, reason: null });
+const ids = () => s().queue[s().index]?.id;
+
+ent(null); closeDlg(); reset();
+s().play([P("a"), t("b")], 0); check("chưa biết quyền (null): bài Premium vẫn phát, không mở dialog", ids() === "a" && s().playing && !dlg().open);
+ent(true); closeDlg(); reset();
+s().play([P("a"), t("b")], 0); check("người Premium: bài Premium phát bình thường", ids() === "a" && s().playing && !dlg().open);
+s().next(); s().prev(); s().jump(0); check("người Premium: next / prev / jump không bị khoá, không dialog", ids() === "a" && !dlg().open);
+
+ent(false); closeDlg(); reset();
+const mixed = [P("a"), t("b"), P("c"), t("d")];
+s().play(mixed, 0); check("Free: 'Play all' mà bài đầu Premium → bắt đầu ở bài free đầu tiên (b), không dialog", ids() === "b" && s().playing && !dlg().open);
+s().next(); check("Free: next nhảy qua bài Premium (c) → d", ids() === "d");
+s().next(true); check("Free: hết hàng đợi + repeat off (auto) → dừng", ids() === "d" && !s().playing && !dlg().open);
+s().play(mixed, 3); s().next(); check("Free: next thủ công ở cuối → quay về bài nghe được đầu tiên (b), bỏ qua a", ids() === "b" && s().playing);
+s().play(mixed, 1); s().prev(); check("Free: prev ở đầu → quay vòng, bỏ qua Premium → d", ids() === "d");
+s().jump(2); check("Free: jump vào bài Premium → không đổi bài + mở dialog có tên bài", ids() === "d" && dlg().open && /c/.test(dlg().reason ?? ""));
+closeDlg(); s().jump(1); check("Free: jump vào bài free vẫn được", ids() === "b" && !dlg().open);
+
+closeDlg(); reset(); s().play([P("a"), P("b")], 0);
+check("Free: hàng đợi toàn bài Premium → KHÔNG phát, mở dialog", s().queue.length === 0 && !s().playing && dlg().open);
+closeDlg(); reset(); s().play([t("x"), P("y")], 0); s().next();
+check("Free: chỉ còn bài Premium phía sau, next thủ công → quay lại chính bài free (không kẹt, không dialog)", ids() === "x" && s().playing && !dlg().open);
+closeDlg(); reset(); usePlayer.setState({ queue: [P("a"), P("b")], index: 0, playing: false });
+s().next(); check("Free: toàn bài Premium, next thủ công → mở dialog, không đổi bài", s().index === 0 && !s().playing && dlg().open);
+closeDlg(); usePlayer.setState({ playing: true }); s().next(true);
+check("Free: toàn bài Premium, next tự động → chỉ dừng, KHÔNG bật dialog", !s().playing && !dlg().open);
+closeDlg(); reset(); s().play([t("a"), P("b"), t("c")], 0); s().toggleShuffle();
+let seenLocked = false;
+for (let i = 0; i < 300; i++) { s().next(); if (ids() === "b") seenLocked = true; }
+check("Free + shuffle: không bao giờ nhảy vào bài Premium", !seenLocked);
+closeDlg(); reset(); usePlayer.setState({ queue: [t("a"), P("b")], index: 0, playing: true, shuffle: true });
+s().next(); check("Free + shuffle: chỉ còn bài Premium để chọn → mở dialog, đứng yên", ids() === "a" && dlg().open);
+ent(null); closeDlg(); reset();
 console.log(fails ? `\n${fails} FAIL` : "\nALL PASS");
 process.exit(fails ? 1 : 0);

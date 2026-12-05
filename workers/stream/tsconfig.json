@@ -1,0 +1,18 @@
+{
+  // Worker có tsconfig riêng, tách khỏi app (app exclude "workers"): cần allowImportingTsExtensions để import dùng chung với src/use-cases/*.ts
+  // (cùng file mà Node test dùng) và `types: []` để chắc chắn code dùng chung chỉ dùng Web API chuẩn (không Node / React).
+  // Kiểm: pnpm exec tsc -p workers/stream/tsconfig.json
+  "compilerOptions": {
+    "target": "ES2022",
+    "lib": ["ES2022", "DOM", "DOM.Iterable"],
+    "module": "ESNext",
+    "moduleResolution": "bundler",
+    "types": [],
+    "strict": true,
+    "noEmit": true,
+    "allowImportingTsExtensions": true,
+    "isolatedModules": true,
+    "skipLibCheck": true
+  },
+  "include": ["src/**/*.ts"]
+}

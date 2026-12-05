@@ -1,9 +1,10 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { deleteObject, presignUpload, r2Configured } from "@/infra/r2";
+import { deleteObject, premiumConfigured, presignUpload, r2Configured } from "@/infra/r2";
 import { supabaseServer } from "@/infra/supabase/server";
 import { artistImageKeyFor, avatarKeyFor, coverKeyFor, isArtistImageKey, isAvatarKey, isCoverKey, parseCoverUpload } from "@/use-cases/cover-upload";
 import { isInviteCode as isUuid } from "@/use-cases/get-invite";
 import { requireAdmin } from "@/use-cases/require-admin";
+import { parseAccess, type TrackAccess } from "@/use-cases/track-key-access";
 import { audioKeyFor, isTrackAudioKey, isTrackCoverKey, parseAudioUpload, trackCoverKeyFor } from "@/use-cases/track-upload";
 
 const fail = (error: string, status: number) => NextResponse.json({ error }, { status });
@@ -23,7 +24,7 @@ function parseTarget(body: Record<string, unknown> | null): { isAudio: boolean }
 }
 
 /** Kiểm quyền theo đích: bài / nghệ sĩ → admin; ảnh bìa playlist → thành viên của playlist. */
-async function authorize(body: Record<string, string>, isAudio: boolean): Promise<Access | NextResponse> {
+async function authorize(body: Record<string, string>, isAudio: boolean, audioAccess: TrackAccess): Promise<Access | NextResponse> {
   const { playlistId, artistId, trackId } = body;
   if ((body.avatar as unknown) === true) {
     const sb = await supabaseServer();
@@ -40,7 +41,7 @@ async function authorize(body: Record<string, string>, isAudio: boolean): Promis
     if (!admin) return fail("Admins only", 403);
     if (typeof trackId === "string") {
       return {
-        make: (ext) => (isAudio ? audioKeyFor(trackId, ext) : trackCoverKeyFor(trackId, ext)),
+        make: (ext) => (isAudio ? audioKeyFor(trackId, ext, audioAccess) : trackCoverKeyFor(trackId, ext)),
         owns: (key) => (isAudio ? isTrackAudioKey(trackId, key) : isTrackCoverKey(trackId, key)),
         current: async () => { const { data } = await admin.sb.from("tracks").select("audio_key, cover_key").eq("id", trackId).maybeSingle(); return [data?.audio_key, data?.cover_key]; },
       };
@@ -68,7 +69,8 @@ async function authorize(body: Record<string, string>, isAudio: boolean): Promis
  * - avatar: true: ảnh đại diện của chính mình (đã đăng nhập)
  * - playlistId: ảnh bìa playlist (thành viên của playlist)
  * - artistId: ảnh nghệ sĩ (admin)
- * - trackId + kind ("audio" | "cover"): file nhạc (mp3 / m4a ≤ 15 MB) hoặc ảnh bìa của bài (admin)
+ * - trackId + kind ("audio" | "cover"): file nhạc (mp3 / m4a ≤ 15 MB) hoặc ảnh bìa của bài (admin). Nhạc nhận thêm `access` ("free" mặc định | "premium"):
+ *   premium → key `premium/tracks/<id>/…` + PUT lên bucket PRIVATE (503 nếu chưa cấu hình R2_PREMIUM_BUCKET, không bao giờ rơi về bucket public)
  * → { uploadUrl, key }. Client phải PUT kèm đúng `content-type` và `cache-control: UPLOAD_CACHE_CONTROL`.
  */
 export async function POST(req: NextRequest) {
@@ -78,8 +80,11 @@ export async function POST(req: NextRequest) {
   if (!target) return fail("Invalid request", 400);
   const parsed = target.isAudio ? parseAudioUpload(body.contentType, body.size) : parseCoverUpload(body.contentType, body.size);
   if ("error" in parsed) return fail(parsed.error, 400);
-  const access = await authorize(body, target.isAudio);
+  const audioAccess = body.access === undefined ? "free" : parseAccess(body.access);
+  if (target.isAudio && !audioAccess) return fail("Invalid request", 400);
+  const access = await authorize(body, target.isAudio, audioAccess ?? "free");
   if (access instanceof NextResponse) return access;
+  if (target.isAudio && audioAccess === "premium" && !premiumConfigured()) return fail("Premium storage isn't set up yet", 503);
   const key = access.make(parsed.ext);
   return NextResponse.json({ key, uploadUrl: await presignUpload(key, body.contentType, body.size) });
 }
@@ -93,7 +98,7 @@ export async function DELETE(req: NextRequest) {
   const body = await req.json().catch(() => null);
   const target = parseTarget(body);
   if (!target) return fail("Invalid request", 400);
-  const access = await authorize(body, target.isAudio);
+  const access = await authorize(body, target.isAudio, "free"); // DELETE chỉ dùng owns(): nhận cả key free lẫn premium của bài
   if (access instanceof NextResponse) return access;
   if (!access.owns(body.key) || (await access.current()).includes(body.key)) return fail("Invalid request", 400);
   await deleteObject(body.key);

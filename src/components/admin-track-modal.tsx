@@ -2,18 +2,20 @@
 
 import { useRef, useState } from "react";
 import { MusicNotesSimple, PencilSimple, X } from "@phosphor-icons/react/dist/ssr";
-import { createTrack, updateTrack } from "@/app/(app)/admin/tracks/actions";
+import { createTrack, setTrackAccess, updateTrack } from "@/app/(app)/admin/tracks/actions";
+import TrackAiTags from "@/components/admin-track-ai-tags";
 import Cover from "@/components/cover";
 import SearchSelect from "@/components/search-select";
 import { useDismiss } from "@/hooks/use-dismiss";
 import { uploadAudio } from "@/infra/upload-audio";
 import { uploadImage } from "@/infra/upload-image";
 import { isSyncedLyrics, pickLyrics, type LyricsHit } from "@/use-cases/lyrics";
+import type { TrackAccess } from "@/use-cases/track-key-access";
 import { AUDIO_ACCEPT, LYRICS_MAX_CHARS, plainText } from "@/use-cases/track-upload";
 import { toast } from "@/stores/toast-store";
 
 export type TrackForm = {
-  id: string; title: string; artistId: string; duration: number; cover: string | null;
+  id: string; title: string; artistId: string; duration: number; cover: string | null; access: TrackAccess;
   lyrics: string; lyricsSource: "lrclib" | "manual" | null;
 };
 type Artist = { id: string; name: string; image: string | null };
@@ -29,11 +31,14 @@ export default function TrackModal({ track, artists, defaultArtist = "", onClose
   // audio: undefined key = giữ file hiện tại (khi sửa); photo.key: undefined = giữ, null = gỡ, chuỗi = ảnh mới (chỉ áp dụng khi Save)
   const [audio, setAudio] = useState<{ key?: string; duration: number; name: string } | null>(track ? { duration: track.duration, name: "Current file" } : null);
   const [photo, setPhoto] = useState<{ key?: string | null; preview: string | null }>({ preview: track?.cover ?? null });
+  // access: bài mới chọn TRƯỚC khi upload (key + bucket phụ thuộc access). Bài đã lưu đổi qua setTrackAccess (chuyển file sang bucket khác) ngay khi chọn.
+  // Mặc định Free tới khi Worker `hone-stream` được deploy (bài Premium chưa phát được trước đó).
+  const [access, setAccess] = useState<TrackAccess>(track?.access ?? "free");
   const [lyrics, setLyrics] = useState(track?.lyrics ?? "");
   const [source, setSource] = useState<"lrclib" | "manual" | null>(track?.lyricsSource ?? null);
   const [hits, setHits] = useState<LyricsHit[] | null>(null);
   const [error, setError] = useState("");
-  const [busy, setBusy] = useState<"" | "audio" | "cover" | "lyrics" | "save">("");
+  const [busy, setBusy] = useState<"" | "audio" | "cover" | "lyrics" | "save" | "access">("");
   const card = useRef<HTMLDivElement>(null);
   const audioInput = useRef<HTMLInputElement>(null);
   const photoInput = useRef<HTMLInputElement>(null);
@@ -46,7 +51,7 @@ export default function TrackModal({ track, artists, defaultArtist = "", onClose
   };
 
   const chooseAudio = (f?: File) => f && run("audio", async () => {
-    const { key, duration } = await uploadAudio(f, id, audio?.key);
+    const { key, duration } = await uploadAudio(f, id, audio?.key, access);
     setAudio({ key, duration, name: f.name });
     if (!title.trim()) setTitle(plainText(f.name.replace(/\.[^.]+$/, "")));
     if (audioInput.current) audioInput.current.value = "";
@@ -72,12 +77,25 @@ export default function TrackModal({ track, artists, defaultArtist = "", onClose
   });
 
   const save = () => run("save", async () => {
-    const input = { title, artistId, audioKey: audio?.key, duration: audio?.key ? audio.duration : undefined, coverKey: photo.key, lyrics, lyricsSource: source };
+    const input = { title, artistId, audioKey: audio?.key, duration: audio?.key ? audio.duration : undefined, access, coverKey: photo.key, lyrics, lyricsSource: source };
     const res = await (track ? updateTrack(id, input) : createTrack(id, input));
     if (res.error) throw new Error(res.error);
     toast(track ? "Song saved" : "Song added");
     onClose();
   });
+
+  // đổi access: có file mới chưa lưu thì khoá (key của nó đã gắn với access cũ → phải chọn lại file); bài đã lưu thì chuyển file ngay
+  const unsavedAudio = !!audio?.key;
+  const changeAccess = (next: TrackAccess) => {
+    if (next === access) return;
+    if (!track) { setAccess(next); return; }
+    void run("access", async () => {
+      const res = await setTrackAccess(id, next);
+      if (res.error) throw new Error(res.error);
+      setAccess(next);
+      toast(next === "premium" ? "Song is now Premium-only" : "Song is now free for everyone");
+    });
+  };
 
   const kind = !lyrics.trim() ? "No lyrics" : isSyncedLyrics(lyrics) ? "Synced lyrics" : "Plain lyrics";
   const ready = !!title.trim() && !!artistId && !!audio && busy === "";
@@ -104,6 +122,16 @@ export default function TrackModal({ track, artists, defaultArtist = "", onClose
           <div className="flex flex-col gap-3">
             <input aria-label="Title" value={title} maxLength={150} autoFocus placeholder="Song title" onChange={(e) => setTitle(e.target.value)} onBlur={() => setTitle(plainText(title))} className={field} />
             <SearchSelect ariaLabel="Artist" placeholder="Choose an artist…" value={artistId} onChange={setArtistId} options={artists.map((a) => ({ id: a.id, label: a.name, image: a.image }))} />
+            <div className="flex items-center gap-3 rounded bg-white/10 px-3 py-2.5 text-sm">
+              <label htmlFor="track-access" className="shrink-0 text-muted">Access</label>
+              <select id="track-access" value={access} disabled={busy !== "" || unsavedAudio} onChange={(e) => changeAccess(e.target.value as TrackAccess)} className="rounded bg-elevated px-2 py-1 text-sm disabled:opacity-60">
+                <option value="free">Free — everyone</option>
+                <option value="premium">Premium only — stored privately</option>
+              </select>
+              <span className="min-w-0 flex-1 truncate text-xs text-muted">
+                {busy === "access" ? "Moving the file…" : unsavedAudio ? "Pick the access before choosing audio (remove the new file to change it)" : access === "premium" ? "Only Premium members can play it" : ""}
+              </span>
+            </div>
             <div className="flex items-center gap-3 rounded bg-white/10 px-3 py-2.5 text-sm">
               <MusicNotesSimple size={20} className="shrink-0 text-muted" />
               <span className="min-w-0 flex-1 truncate">{busy === "audio" ? "Uploading…" : audio ? `${audio.name} · ${mmss(audio.duration)}` : <span className="text-muted">MP3 or M4A, up to 15 MB</span>}</span>
@@ -139,6 +167,8 @@ export default function TrackModal({ track, artists, defaultArtist = "", onClose
           <textarea aria-label="Lyrics" value={lyrics} placeholder={"Paste lyrics here. Synced lyrics look like:\n[00:12.50] First line\n[00:17.80] Second line"}
             onChange={(e) => { setLyrics(e.target.value); setSource(e.target.value.trim() ? "manual" : null); }} className={`${field} h-44 resize-y font-mono text-xs`} />
         </div>
+
+        {track && <TrackAiTags trackId={id} />}
 
         {error && <p className="mt-3 text-sm text-red-400">{error}</p>}
         <div className="mt-4 flex justify-end">

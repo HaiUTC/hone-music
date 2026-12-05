@@ -8,6 +8,7 @@ export type Track = {
   audio_key: string;
   cover_key: string | null;
   duration: number;
+  access?: "free" | "premium";
   source: "manual" | "suno";
 };
 export type Playlist = {
@@ -21,8 +22,12 @@ export type Playlist = {
 };
 
 /** Bài hát đã resolve URL, sẵn sàng đưa vào player. */
-export type PlayerTrack = { id: string; title: string; artist: string; artistHref: string; cover: string | null; src: string };
+export type PlayerTrack = { id: string; title: string; artist: string; artistHref: string; cover: string | null; src: string; /** Chỉ có khi "premium" (free = bỏ trống). Chỉ để UX khoá bài; server mới chặn thật. */ access?: "premium" };
 
 /** Một dòng trong danh sách bài (trang nghệ sĩ / playlist). `src` rỗng = chưa phát được. */
 /** addedAt: thời điểm thêm vào playlist / thích (chỉ có ở danh sách playlist & Liked Songs). */
 export type ListTrack = PlayerTrack & { duration: number; addedAt?: string };
+
+/** Bài được phát từ đâu (để thống kê). `id` = playlist / nghệ sĩ nếu có. Không có nguồn = `other`. */
+export type PlaySourceType = "playlist" | "artist" | "liked" | "search" | "queue" | "other";
+export type PlaySource = { type: PlaySourceType; id?: string };

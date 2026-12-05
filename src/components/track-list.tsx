@@ -1,14 +1,17 @@
 "use client";
 
 import { useState, type ReactNode } from "react";
-import { Clock, Play } from "@phosphor-icons/react/dist/ssr";
+import { Clock, Lock, Play } from "@phosphor-icons/react/dist/ssr";
 import Cover from "@/components/cover";
 import LikeButton from "@/components/like-button";
 import PlayButton from "@/components/play-button";
 import TrackRowMenu from "@/components/track-row-menu";
-import type { ListTrack } from "@/domain/types";
+import type { ListTrack, PlaySource } from "@/domain/types";
+import { useEntitlement } from "@/stores/entitlement-store";
 import { useLikes } from "@/stores/likes-store";
 import { usePlayer } from "@/stores/player-store";
+import { useUpgrade } from "@/stores/upgrade-store";
+import { isLocked } from "@/use-cases/is-locked";
 
 const fmt = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
 const fmtDate = (iso: string) => new Date(iso).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
@@ -18,10 +21,12 @@ const cols = (dateAdded?: boolean) =>
 const FIRST = 5;
 const MAX = 10;
 
-/** heading bỏ trống = không có tiêu đề; all = hiện hết (không "See more"); removeFrom = id playlist → mỗi dòng có "…" gỡ bài; dateAdded = hiện hàng tiêu đề (# · Title · Date added · ⏱) + cột ngày. */
-export default function TrackList({ tracks, heading, max = MAX, all, actions, toolbar, removeFrom, dateAdded, empty = "No songs yet." }: { tracks: ListTrack[]; heading?: string; max?: number; all?: boolean; actions?: ReactNode; toolbar?: ReactNode; removeFrom?: string; dateAdded?: boolean; empty?: string }) {
+/** heading bỏ trống = không có tiêu đề; all = hiện hết (không "See more"); removeFrom = id playlist → mỗi dòng có "…" gỡ bài; source = nguồn phát cho thống kê (playlist / nghệ sĩ / liked / search); dateAdded = hiện hàng tiêu đề (# · Title · Date added · ⏱) + cột ngày. */
+export default function TrackList({ tracks, heading, max = MAX, all, actions, toolbar, removeFrom, dateAdded, source, empty = "No songs yet." }: { tracks: ListTrack[]; heading?: string; max?: number; all?: boolean; actions?: ReactNode; toolbar?: ReactNode; removeFrom?: string; dateAdded?: boolean; source?: PlaySource; empty?: string }) {
   const { queue, index, playing, play } = usePlayer();
   const liked = useLikes((s) => s.ids);
+  const isPremium = useEntitlement((s) => s.isPremium);
+  const showUpgrade = useUpgrade((s) => s.show);
   const [expanded, setExpanded] = useState(false);
   const playable = tracks.filter((t) => t.src);
   const currentId = queue[index]?.id;
@@ -30,7 +35,7 @@ export default function TrackList({ tracks, heading, max = MAX, all, actions, to
   return (
     <div className="px-6 pb-2">
       <div className="my-4 flex items-center gap-6">
-        <PlayButton tracks={tracks} />
+        <PlayButton tracks={tracks} source={source} />
         {actions}
       </div>
       {toolbar}
@@ -50,16 +55,17 @@ export default function TrackList({ tracks, heading, max = MAX, all, actions, to
       <ol>
         {shown.map((t, i) => {
           const current = t.id === currentId;
+          const locked = isLocked(t, isPremium); // bài Premium + người Free: hiện khoá, bấm → dialog nâng cấp (không phát)
           return (
-            <li key={t.id} className={`group/row ${cols(dateAdded)} h-14 rounded px-4 hover:bg-white/10`}>
+            <li key={t.id} title={locked ? "Premium only" : undefined} className={`group/row ${cols(dateAdded)} h-14 rounded px-4 ${locked ? "opacity-45" : "hover:bg-white/10"}`}>
               <button
                 disabled={!t.src}
-                onClick={() => play(playable, playable.findIndex((x) => x.id === t.id))}
-                className="group col-span-2 grid h-full grid-cols-subgrid items-center text-left disabled:opacity-40"
+                onClick={() => (locked ? showUpgrade(`“${t.title}” is for Premium members.`) : play(playable, playable.findIndex((x) => x.id === t.id), source))}
+                className={`group col-span-2 grid h-full grid-cols-subgrid items-center text-left disabled:opacity-40 ${locked ? "cursor-not-allowed" : ""}`}
               >
                 <span className="text-center text-muted">
-                  <span className="group-hover:hidden">{current && playing ? <Play weight="fill" size={14} className="mx-auto text-brand" /> : i + 1}</span>
-                  <Play weight="fill" size={14} className="mx-auto hidden text-white group-hover:block" />
+                  <span className="group-hover:hidden">{locked ? <Lock weight="fill" size={14} className="mx-auto text-brand" aria-label="Premium" /> : current && playing ? <Play weight="fill" size={14} className="mx-auto text-brand" /> : i + 1}</span>
+                  {locked ? <Lock weight="fill" size={14} className="mx-auto hidden text-white group-hover:block" /> : <Play weight="fill" size={14} className="mx-auto hidden text-white group-hover:block" />}
                 </span>
                 <span className="flex min-w-0 items-center gap-3">
                   <Cover src={t.cover} className="size-10 shrink-0" />

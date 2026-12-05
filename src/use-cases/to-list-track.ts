@@ -1,9 +1,10 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { mediaUrl } from "@/infra/media";
 import type { ListTrack, Track } from "@/domain/types";
+import { trackSrc } from "@/use-cases/track-src";
 
-export type TrackRow = Pick<Track, "id" | "title" | "audio_key" | "cover_key" | "duration">;
-export const TRACK_COLUMNS = "id,title,audio_key,cover_key,duration";
+export type TrackRow = Pick<Track, "id" | "title" | "audio_key" | "cover_key" | "duration" | "access">;
+export const TRACK_COLUMNS = "id,title,audio_key,cover_key,duration,access";
 
 export const toListTrack = (t: TrackRow, artist: string, artistHref: string): ListTrack => ({
   id: t.id,
@@ -11,8 +12,9 @@ export const toListTrack = (t: TrackRow, artist: string, artistHref: string): Li
   artist,
   artistHref,
   cover: mediaUrl(t.cover_key),
-  src: mediaUrl(t.audio_key) ?? "",
+  src: trackSrc(t, mediaUrl), // bài Premium → "/api/stream/<id>"
   duration: t.duration,
+  ...(t.access === "premium" ? { access: "premium" as const } : {}),
 });
 
 /** Hàng tracks kèm tên nghệ sĩ (join) — dùng khi lấy bài qua bảng khác (playlist…). */
