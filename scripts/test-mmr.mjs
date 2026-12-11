@@ -24,6 +24,15 @@ check("trần nghệ sĩ: tối đa 2 bài / 10 bài liền nhau", (() => {
   return r.length === 6; // 3 nghệ sĩ × 2 trong cửa sổ 10 → chỉ 6 bài
 })());
 check("catalog ít nghệ sĩ → trả ÍT bài hơn limit, không lặp, không lỗi", (() => { const r = mmr([...many("x", 5, 0.9), ...many("y", 5, 0.5)], { limit: 10 }); return r.length === 4 && new Set(r.map((c) => c.id)).size === 4; })());
+check("fillShort: catalog ít nghệ sĩ → vẫn đủ limit, không lặp id, bài thừa xếp sau phần hợp lệ", (() => {
+  const r = mmr([...many("x", 5, 0.9), ...many("y", 5, 0.5)], { limit: 10, fillShort: true });
+  return r.length === 10 && new Set(r.map((c) => c.id)).size === 10 && ids(r).slice(0, 4).split("").every(Boolean) && r.slice(0, 4).filter((c) => c.artistId === "x").length === 2;
+})());
+check("fillShort không vượt limit và không đổi kết quả khi đã đủ bài hợp lệ", (() => {
+  const mix = [...many("x", 2, 0.9), ...many("y", 2, 0.8), ...many("z", 2, 0.7)];
+  return ids(mmr(mix, { limit: 4, fillShort: true })) === ids(mmr(mix, { limit: 4 })) && mmr(mix, { limit: 20, fillShort: true }).length === 6;
+})());
+check("fillShort tắt (mặc định) vẫn là trần cứng", mmr([...many("x", 5, 0.9), ...many("y", 5, 0.5)], { limit: 10 }).length === 4);
 check("maxPerArtist = Infinity tắt trần", mmr(many("x", 5, 0.9), { limit: 5, maxPerArtist: Infinity }).length === 5);
 check("cửa sổ trượt: sau khi đủ 10 bài, nghệ sĩ được quay lại", (() => {
   const mix = [...many("x", 3, 0.99), ...Array.from({ length: 12 }, (_, i) => C(`f${i}`, 0.5 - i * 0.01, `f${i}`))];

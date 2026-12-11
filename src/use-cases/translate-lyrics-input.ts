@@ -6,6 +6,8 @@ export const LANGS = [
   { code: "ko", name: "Korean" }, { code: "zh", name: "Chinese" }, { code: "es", name: "Spanish" },
 ] as const;
 export type Lang = (typeof LANGS)[number]["code"];
+/** Giá trị đọc từ localStorage → ngôn ngữ hợp lệ hoặc null (rác / mã cũ đã bỏ → coi như tắt dịch). */
+export const storedLang = (raw: unknown): Lang | null => (isLang(raw) ? raw : null);
 export const langName = (code: Lang) => LANGS.find((l) => l.code === code)!.name;
 export const isLang = (v: unknown): v is Lang => typeof v === "string" && LANGS.some((l) => l.code === v);
 

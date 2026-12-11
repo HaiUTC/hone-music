@@ -37,10 +37,10 @@ check("isKind / isUuid", isKind("track") && isKind("artist") && isKind("playlist
 
 // ── getEntityStats
 const track = await getEntityStats(sb(), "track", T1, 7, NOW);
-check("bài: tên + nghệ sĩ, 7 ngày UTC, bucket day", track.name === "Song One" && track.sub === "Artist One" && track.range.from === "2026-11-29T00:00:00.000Z" && track.range.to === "2026-12-06T00:00:00.000Z" && track.bucket === "day", J(track));
+check("bài: tên + nghệ sĩ, 7 ngày giờ VN, bucket day", track.name === "Song One" && track.sub === "Artist One" && track.range.from === "2026-11-28T17:00:00.000Z" && track.range.to === "2026-12-05T17:00:00.000Z" && track.bucket === "day", J(track));
 check("tổng plays / shares cộng từ chuỗi; chuỗi số dạng string được ép", track.totals.plays === 21 && track.totals.shares === 3 && track.series[1].plays === 9, J(track.totals));
 check("ngày cao điểm: plays lớn nhất; hoà → ngày đầu tiên; ngày 0 lượt không được chọn", J(track.totals.peak) === J({ bucket: "2026-11-30T00:00:00+00:00", plays: 9 }), J(track.totals.peak));
-check("stats_series gọi đúng thực thể + id + khoảng", J(calls.at(-1)[1]) === J({ p_entity: "track", p_id: T1, p_from: "2026-11-29T00:00:00.000Z", p_to: "2026-12-06T00:00:00.000Z", p_bucket: "day" }));
+check("stats_series gọi đúng thực thể + id + khoảng", J(calls.at(-1)[1]) === J({ p_entity: "track", p_id: T1, p_from: "2026-11-28T17:00:00.000Z", p_to: "2026-12-05T17:00:00.000Z", p_bucket: "day" }));
 const artist = await getEntityStats(sb(), "artist", A1, 30, NOW), pl = await getEntityStats(sb(), "playlist", P1, 90, NOW);
 check("nghệ sĩ / playlist: có tên, không có sub", artist.name === "Artist One" && artist.sub === null && pl.name === "Playlist One" && pl.sub === null && calls.at(-1)[1].p_entity === "playlist");
 check("không có lượt nghe → peak null, tổng 0", await (async () => { const r = await getEntityStats(sb({}, rpc({ stats_series: () => [{ bucket: "2026-12-01T00:00:00+00:00", plays: 0, listeners: 0, shares: 0 }] })), "track", T1, 7, NOW); return r.totals.peak === null && r.totals.plays === 0; })());
@@ -54,7 +54,7 @@ check("lỗi đọc bảng → ném", await (async () => { try { await getEntity
 calls = [];
 const L = await getUserListening(sb(), U1, NOW);
 check("lịch sử nghe: người dùng + tổng + từng dòng (bài đã xoá → '(deleted)', số chuỗi ép số)", L.user.name === "Una" && L.user.email === "una@example.com" && L.total === 2 && L.rows.length === 2 && L.rows[0].title === "Song One" && L.rows[0].source === "playlist" && L.rows[1].title === "(deleted)" && L.rows[1].playedMs === 5000 && L.rows[1].completed === true && L.rows[1].counted === false, J(L));
-check("RPC gọi với 90 ngày gần nhất + giới hạn 100", J(calls[0][1]) === J({ p_user: U1, p_from: "2026-09-07T00:00:00.000Z", p_to: "2026-12-06T00:00:00.000Z", p_limit: 100 }), J(calls[0]));
+check("RPC gọi với 90 ngày gần nhất + giới hạn 100", J(calls[0][1]) === J({ p_user: U1, p_from: "2026-09-06T17:00:00.000Z", p_to: "2026-12-05T17:00:00.000Z", p_limit: 100 }), J(calls[0]));
 check("người không tồn tại → null và KHÔNG gọi RPC (không để lại vết kiểm toán giả)", await (async () => { calls = []; const r = await getUserListening(sb(), id("f2"), NOW); return r === null && calls.length === 0; })());
 check("id sai → null và KHÔNG gửi truy vấn nào", await (async () => { const s = sb(); const r = await getUserListening(s, "x", NOW); return r === null && s.calls.length === 0; })());
 check("không có dòng nào: total 0, rows rỗng", await (async () => { const r = await getUserListening(sb({}, rpc({ stats_user_listening: () => [] })), U1, NOW); return r.total === 0 && r.rows.length === 0; })());

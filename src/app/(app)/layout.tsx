@@ -17,13 +17,14 @@ import UpgradeDialog from "@/components/upgrade-dialog";
 export default function AppLayout({ children }: { children: React.ReactNode }) {
   return (
     <div className="flex h-dvh flex-col overflow-hidden">
+      <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:top-2 focus:left-2 focus:z-50 focus:rounded-full focus:bg-white focus:px-4 focus:py-2 focus:font-bold focus:text-black">Skip to main content</a>
       <LikesLoader />
       <EntitlementLoader />
       <AutoplayBridge />
       <AppHeader />
       <div className="flex min-h-0 flex-1 gap-2 px-2 pb-2">
         <Sidebar />
-        <main className="min-w-0 flex-1 overflow-y-auto rounded-lg bg-gradient-to-b from-[#222] to-panel to-40%">{children}</main>
+        <main id="main" tabIndex={-1} className="min-w-0 flex-1 focus:outline-none overflow-y-auto rounded-lg bg-gradient-to-b from-[#222] to-panel to-40%">{children}</main>
         <Suspense><AddPanel /></Suspense>
         <NowPlayingPanel />
         <LyricsPanel />

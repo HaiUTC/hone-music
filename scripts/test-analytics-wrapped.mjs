@@ -32,12 +32,12 @@ check("trường thừa (vd. user_id) bị bỏ, không lọt ra ngoài", !J(par
 // ── getWrapped
 const prem = await getWrapped(sb(raw()), "year", true, NOW);
 check("Premium: đủ bộ (top 5, giờ, ngày, mood), enough=true", prem.ok && prem.premium && prem.enough && prem.data.topTracks.length === 5 && prem.data.topArtists.length === 5 && prem.data.hoursUtc.length === 24 && prem.data.busiestDay === "2026-12-01" && prem.data.topMood === "chill", J(prem));
-check("RPC nhận đúng khoảng This year, không có user id", J(seen) === J({ p_from: "2026-01-01T00:00:00.000Z", p_to: "2026-12-06T00:00:00.000Z" }), J(seen));
+check("RPC nhận đúng khoảng This year, không có user id", J(seen) === J({ p_from: "2025-12-31T17:00:00.000Z", p_to: "2026-12-05T17:00:00.000Z" }), J(seen));
 const free = await getWrapped(sb(raw()), "year", false, NOW);
 check("Free: tổng giữ nguyên, top 1, KHÔNG có giờ / ngày / mood", free.ok && !free.premium && free.data.plays === 20 && free.data.topTracks.length === 1 && free.data.topArtists.length === 1 && free.data.hoursUtc.length === 0 && free.data.busiestDay === null && free.data.topMood === null, J(free));
 check("Free: dữ liệu Premium KHÔNG nằm trong kết quả trả về (cắt ở server)", !J(free).includes("chill") && !J(free).includes("2026-12-01") && !J(free).includes("Song 1") && !J(free).includes("Artist 1"));
 await getWrapped(sb(raw()), "30d", true, NOW);
-check("Last 30 days: khoảng 30 ngày", J(seen) === J({ p_from: "2026-11-06T00:00:00.000Z", p_to: "2026-12-06T00:00:00.000Z" }), J(seen));
+check("Last 30 days: khoảng 30 ngày", J(seen) === J({ p_from: "2026-11-05T17:00:00.000Z", p_to: "2026-12-05T17:00:00.000Z" }), J(seen));
 check("nhãn kỳ", (await getWrapped(sb(raw()), "year", true, NOW)).label === "This year" && (await getWrapped(sb(raw()), "30d", true, NOW)).label === "Last 30 days");
 check("ít hơn 5 lượt → enough=false (UI hiện lời nhắn 'Listen a bit more')", (await getWrapped(sb(raw({ plays: 4 })), "year", true, NOW)).enough === false && (await getWrapped(sb(raw({ plays: 5 })), "year", true, NOW)).enough === true);
 console.error = () => {};

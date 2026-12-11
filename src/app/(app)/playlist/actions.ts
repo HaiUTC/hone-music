@@ -6,6 +6,7 @@ import { supabaseServer } from "@/infra/supabase/server";
 import { deleteObject } from "@/infra/r2";
 import { isCoverKey } from "@/use-cases/cover-upload";
 import { isInviteCode } from "@/use-cases/get-invite";
+import { collabErrorMessage } from "@/use-cases/playlist-collab";
 import { parsePlaylistInput, type PlaylistInput } from "@/use-cases/playlist-input";
 
 /** Tạo playlist "My Playlist #n" (private) rồi mở trang của nó. */
@@ -77,6 +78,24 @@ export async function joinPlaylist(code: string) {
   if (error) throw new Error("This invite link isn't valid");
   revalidatePath("/", "layout");
   redirect(`/playlist/${data}`);
+}
+
+/** Chủ gỡ một cộng tác viên (RPC kiểm người gọi đúng là chủ; chủ không tự gỡ mình). */
+export async function removeCollaborator(playlistId: string, userId: string): Promise<Result> {
+  if (!isInviteCode(playlistId) || !isInviteCode(userId)) return { error: "Invalid request" };
+  const { error } = await (await supabaseServer()).rpc("remove_playlist_member", { pid: playlistId, uid: userId });
+  if (error) return { error: collabErrorMessage(error.message) };
+  revalidatePath(`/playlist/${playlistId}`);
+  return {};
+}
+
+/** Chủ đặt lại link mời: link cũ chết ngay, trả mã mới để UI copy luôn. */
+export async function resetInviteLink(playlistId: string): Promise<Result & { code?: string }> {
+  if (!isInviteCode(playlistId)) return { error: "Invalid request" };
+  const { data, error } = await (await supabaseServer()).rpc("reset_playlist_invite", { pid: playlistId });
+  if (error || typeof data !== "string") return { error: collabErrorMessage(error?.message) };
+  revalidatePath(`/playlist/${playlistId}`);
+  return { code: data };
 }
 
 /** Lưu playlist công khai của người khác vào Your Library (chỉ nghe — không thành thành viên). Đã lưu rồi thì coi như xong. RLS chặn playlist private / của mình. */

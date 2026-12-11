@@ -4,8 +4,9 @@ import { useState, useTransition } from "react";
 import { removeFamilyMember, revokeFamilyInvites } from "@/app/(admin)/admin/subscribers/actions";
 import { toast } from "@/stores/toast-store";
 import { FAMILY_MEMBER_LIMIT, type FamilyRow } from "@/use-cases/analytics/get-subscribers";
+import { STATS_TZ } from "@/use-cases/stats-range";
 
-const day = (iso: string) => new Date(iso).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" });
+const day = (iso: string) => new Date(iso).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: STATS_TZ });
 
 function Family({ f }: { f: FamilyRow }) {
   const [pending, start] = useTransition();

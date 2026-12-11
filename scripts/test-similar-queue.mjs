@@ -71,7 +71,9 @@ check("model khác (chưa lập chỉ mục) → chỉ nhóm dự phòng, không
     track_ai_tags: [], play_events: [],
   };
   const r = await run({ track: "c0" }, db);
-  check("trần nghệ sĩ: tối đa 2 bài nghệ sĩ A trong hàng đợi, vẫn có bài B", ids(r).filter((i) => i.startsWith("a")).length === 2 && ids(r).includes("b1"), ids(r).join());
+  const first3 = ids(r).slice(0, 3);
+  check("trần nghệ sĩ: ba bài đầu có tối đa 2 bài A và có bài B (đa dạng trước)", first3.filter((i) => i.startsWith("a")).length === 2 && first3.includes("b1"), ids(r).join());
+  check("hàng đợi vẫn đủ 5 bài (bù bằng bài A còn lại thay vì ngắn đi), không lặp", r.length === 5 && new Set(ids(r)).size === 5, ids(r).join());
 }
 
 // catalog nhỏ / rỗng

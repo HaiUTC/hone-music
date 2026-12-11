@@ -1,4 +1,9 @@
-/** Khoảng thời gian cho thống kê (plan 7 dùng chung). Bucket / ranh giới ngày theo UTC — cùng múi giờ với RPC `stats_series`; chỉ phần HIỂN THỊ đổi được múi giờ. */
+/**
+ * Khoảng thời gian cho thống kê (plan 7 dùng chung). Ngày thống kê tính theo GIỜ VIỆT NAM (UTC+7, không có giờ mùa hè): một "ngày" bắt đầu lúc 00:00 giờ VN,
+ * khớp RPC `stats_series` (date_trunc theo 'Asia/Ho_Chi_Minh', migration 0017). Muốn đổi múi giờ: sửa hai hằng số dưới đây + chuỗi múi giờ trong 0017.
+ */
+export const STATS_TZ = "Asia/Ho_Chi_Minh";
+export const STATS_OFFSET_MS = 7 * 3_600_000;
 export const PRESET_DAYS = [7, 30, 90] as const;
 export type Bucket = "day" | "week";
 /** Khớp stats_assert trong 0010_events.sql */
@@ -6,12 +11,13 @@ export const MAX_RANGE_DAYS = 400;
 export const MAX_LIMIT = 100;
 
 const DAY_MS = 86_400_000;
-const startOfUtcDay = (d: Date) => Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate());
+/** Đầu ngày (00:00 giờ VN) chứa `d`, tính bằng ms epoch. */
+export const startOfStatsDay = (d: Date) => Math.floor((d.getTime() + STATS_OFFSET_MS) / DAY_MS) * DAY_MS - STATS_OFFSET_MS;
 
-/** N ngày gần nhất, tính cả hôm nay: [đầu ngày UTC (N-1) ngày trước, đầu ngày UTC mai). `days` phải là số nguyên 1..400. */
+/** N ngày gần nhất, tính cả hôm nay: [đầu ngày VN (N-1) ngày trước, đầu ngày VN mai). `days` phải là số nguyên 1..400. */
 export function presetRange(days: number, now: Date = new Date()): { from: string; to: string } {
   if (!Number.isInteger(days) || days < 1 || days > MAX_RANGE_DAYS) throw new RangeError(`days must be an integer 1..${MAX_RANGE_DAYS}`);
-  const to = startOfUtcDay(now) + DAY_MS;
+  const to = startOfStatsDay(now) + DAY_MS;
   return { from: new Date(to - days * DAY_MS).toISOString(), to: new Date(to).toISOString() };
 }
 
@@ -31,8 +37,8 @@ export const bucketFor = (from: string | Date, to: string | Date): Bucket =>
 /** `p_limit` hợp lệ cho RPC (1..100, mặc định 20). */
 export const clampLimit = (n: unknown, fallback = 20) => (typeof n === "number" && Number.isFinite(n) ? Math.min(MAX_LIMIT, Math.max(1, Math.floor(n))) : fallback);
 
-/** Nhãn trục: "Dec 5" (ngày) hoặc "Week of Dec 1" (tuần). Mặc định UTC để khớp bucket của DB; truyền `timeZone` để hiển thị theo giờ máy. */
-export function bucketLabel(iso: string | Date, bucket: Bucket, timeZone = "UTC") {
+/** Nhãn trục: "Dec 5" (ngày) hoặc "Week of Dec 1" (tuần). Mặc định giờ VN để khớp bucket của DB; truyền `timeZone` để hiển thị theo múi giờ khác. */
+export function bucketLabel(iso: string | Date, bucket: Bucket, timeZone = STATS_TZ) {
   const text = new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", timeZone }).format(new Date(iso));
   return bucket === "week" ? `Week of ${text}` : text;
 }

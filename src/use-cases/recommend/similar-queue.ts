@@ -51,7 +51,7 @@ export async function similarQueue(sb: SupabaseClient, userId: string, q: Simila
     const byId = new Map(rows.map((r) => [r.id, r]));
     const picked = mmr(
       pool.filter((c) => byId.has(c.id)).map((c) => ({ id: c.id, artistId: byId.get(c.id)!.artist_id, score: c.similarity, vec: vecs.get(c.id) ?? null })),
-      { limit: q.limit },
+      { limit: q.limit, fillShort: true },
     );
     chosen.push(...(await resolveTracks(sb, picked.map((p) => byId.get(p.id)!))));
   }

@@ -8,10 +8,11 @@ const now = new Date("2026-12-05T15:30:00Z");
 
 check("preset là 7 / 30 / 90", PRESET_DAYS.join() === "7,30,90");
 const r7 = presetRange(7, now);
-check("7 ngày: [00:00 UTC 29/11, 00:00 UTC 6/12) — tính cả hôm nay", r7.from === "2026-11-29T00:00:00.000Z" && r7.to === "2026-12-06T00:00:00.000Z", JSON.stringify(r7));
+check("7 ngày (giờ VN): [00:00 VN 29/11, 00:00 VN 6/12) = [28/11 17:00Z, 5/12 17:00Z) — tính cả hôm nay", r7.from === "2026-11-28T17:00:00.000Z" && r7.to === "2026-12-05T17:00:00.000Z", JSON.stringify(r7));
 check("30 / 90 ngày đúng độ dài", PRESET_DAYS.every((d) => { const r = presetRange(d, now); return (Date.parse(r.to) - Date.parse(r.from)) / DAY === d; }));
-check("đúng nửa đêm UTC (00:00:00.000) vẫn tính hôm đó", presetRange(1, new Date("2026-12-05T00:00:00.000Z")).from === "2026-12-05T00:00:00.000Z");
-check("cuối ngày UTC (23:59:59.999) vẫn cùng ngày", presetRange(1, new Date("2026-12-05T23:59:59.999Z")).to === "2026-12-06T00:00:00.000Z");
+check("đúng nửa đêm VN (17:00:00.000Z) đã là ngày mới", presetRange(1, new Date("2026-12-05T17:00:00.000Z")).from === "2026-12-05T17:00:00.000Z" && presetRange(1, new Date("2026-12-05T17:00:00.000Z")).to === "2026-12-06T17:00:00.000Z");
+check("1ms trước nửa đêm VN (16:59:59.999Z) vẫn là ngày cũ", presetRange(1, new Date("2026-12-05T16:59:59.999Z")).to === "2026-12-05T17:00:00.000Z" && presetRange(1, new Date("2026-12-05T16:59:59.999Z")).from === "2026-12-04T17:00:00.000Z");
+check("23:30 UTC đã là sáng hôm sau ở VN: ngày thống kê là ngày VN", presetRange(1, new Date("2026-12-05T23:30:00Z")).from === "2026-12-05T17:00:00.000Z");
 check("preset 400 ngày OK, 401 / 0 / âm / thập phân / NaN → lỗi", presetRange(400, now) && [401, 0, -3, 7.5, NaN].every((d) => { try { presetRange(d, now); return false; } catch (e) { return e instanceof RangeError; } }));
 
 const f = "2026-01-01T00:00:00Z";
@@ -24,8 +25,8 @@ check("bucket: ≤ 90 ngày theo ngày, dài hơn theo tuần", bucketFor(f, "20
 
 check("clampLimit: 1..100, mặc định 20", clampLimit(5) === 5 && clampLimit(0) === 1 && clampLimit(-9) === 1 && clampLimit(1000) === MAX_LIMIT && clampLimit(7.9) === 7 && clampLimit(undefined) === 20 && clampLimit("9") === 20 && clampLimit(NaN) === 20 && clampLimit(undefined, 50) === 50);
 
-check("nhãn ngày / tuần (UTC)", bucketLabel("2026-12-05T10:00:00Z", "day") === "Dec 5" && bucketLabel("2026-11-30T00:00:00Z", "week") === "Week of Nov 30");
-check("nhãn theo múi giờ hiển thị: 23:30 UTC = ngày hôm sau ở Việt Nam", bucketLabel("2026-12-05T23:30:00Z", "day") === "Dec 5" && bucketLabel("2026-12-05T23:30:00Z", "day", "Asia/Ho_Chi_Minh") === "Dec 6");
+check("nhãn ngày / tuần (giờ VN): bucket bắt đầu 00:00 VN = 17:00Z hôm trước", bucketLabel("2026-12-04T17:00:00Z", "day") === "Dec 5" && bucketLabel("2026-11-29T17:00:00Z", "week") === "Week of Nov 30");
+check("truyền múi giờ khác: 23:30 UTC vẫn là Dec 5 ở UTC, Dec 6 ở VN", bucketLabel("2026-12-05T23:30:00Z", "day", "UTC") === "Dec 5" && bucketLabel("2026-12-05T23:30:00Z", "day") === "Dec 6");
 
 console.log(fails ? `\n${fails} FAIL` : "\nALL PASS");
 process.exit(fails ? 1 : 0);

@@ -44,6 +44,8 @@ export async function getPlaylistPage(id: string) {
     isPublic: p.is_public as boolean,
     cover: mediaUrl(p.cover_key),
     isMember,
+    isOwner: !!user && user.id === p.owner_id,
+    ownerId: p.owner_id as string,
     inviteCode: (invite?.code as string | undefined) ?? null,
     memberCount: memberIds.length,
     members,

@@ -16,6 +16,8 @@ export function useLyricsTranslation(trackId: string | undefined, enabled: boole
   const lang = useTranslate((s) => s.lang);
   const nonce = useTranslate((s) => s.nonce);
   const premium = useEntitlement((s) => s.isPremium);
+  const hydrate = useTranslate((s) => s.hydrate);
+  useEffect(() => { hydrate(); }, [hydrate]); // nhớ ngôn ngữ đã chọn lần trước (chỉ chạy một lần mỗi phiên)
   const [, bump] = useState(0);
   const [err, setErr] = useState<{ at: string; message: string } | null>(null);
   const key = trackId && lang ? `${trackId}:${lang}` : null;

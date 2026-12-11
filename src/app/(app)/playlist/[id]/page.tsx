@@ -20,7 +20,7 @@ async function Content({ params }: { params: PageProps<"/playlist/[id]">["params
     <>
       <ShareVisitBeacon type="playlist" id={p.id} />
       <PlaylistHeader {...p} songs={p.tracks.length} />
-      <TrackList tracks={p.tracks} all dateAdded source={{ type: "playlist", id: p.id }} toolbar={p.isMember ? <PlaylistToolbar id={p.id} name={p.name} description={p.description} isPublic={p.isPublic} cover={p.cover} /> : undefined} removeFrom={p.isMember ? p.id : undefined} actions={<>{p.canSave && <SavePlaylistButton id={p.id} saved={p.saved} />}<PlaylistActions id={p.id} name={p.name} description={p.description} isPublic={p.isPublic} cover={p.cover} isMember={p.isMember} memberCount={p.memberCount} inviteCode={p.inviteCode} saved={p.saved} /></>} />
+      <TrackList tracks={p.tracks} all dateAdded source={{ type: "playlist", id: p.id }} toolbar={p.isMember ? <PlaylistToolbar id={p.id} name={p.name} description={p.description} isPublic={p.isPublic} cover={p.cover} /> : undefined} removeFrom={p.isMember ? p.id : undefined} actions={<>{p.canSave && <SavePlaylistButton id={p.id} saved={p.saved} />}<PlaylistActions id={p.id} name={p.name} description={p.description} isPublic={p.isPublic} cover={p.cover} isMember={p.isMember} memberCount={p.memberCount} inviteCode={p.inviteCode} saved={p.saved} isOwner={p.isOwner} ownerId={p.ownerId} members={p.members} /></>} />
       {p.isMember && !p.tracks.length && <EmptyPlaylist id={p.id} />}
     </>
   );

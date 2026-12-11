@@ -12,10 +12,10 @@ Biến hone từ bản Spotify-clone thành sản phẩm có gói **Free / Premi
 | 2 | [thống kê lượt nghe + chia sẻ](premium-stats-share.md) | `play_events` (≥ 60s), `share_events`, `admin_audit`, hàm `stats_*`, nút Share track/artist, `source` | ≈ 13.5 | ✅ duyệt |
 | 3 | [search thông minh + mood](premium-ai-search.md) | Bỏ dấu + lyric + sai chính tả; search ngữ nghĩa (mọi user); LLM gắn mood; embedding | ≈ 20 | ✅ duyệt |
 | 4 | [hàng đợi & playlist thông minh](premium-smart-queue.md) | Autoplay, mood queue, Daily Mix, AI Playlist, Release Radar, Blend | ≈ 27 | ✅ duyệt (đã bỏ AI DJ) |
-| 5 | [playback engine](premium-playback-engine.md) | Gapless, crossfade, normalize, sleep timer | ≈ 19 | ⏸ **TẠM DỪNG** (Alex nghiên cứu thêm) |
+| 5 | ~~playback engine~~ | Gapless, crossfade, normalize, sleep timer | — | ❌ **ĐÃ BỎ** (Alex 2026-12-07) |
 | 6 | [giao diện player](premium-player-ui.md) | Menu bài / chuột phải, queue kéo thả + Autoplay + chip mood, lyrics toàn màn hình, dịch lyrics, About this song | ≈ 22 | ✅ duyệt |
 | 7 | [admin Analytics + công cụ quản trị + Wrapped](premium-analytics-wrapped.md) | Dashboard, MRR, Listening từng người, Manage playlist / Family, Wrapped trong hồ sơ | ≈ 22 | ✅ duyệt |
-| — | Suno (`suno-plan.md`) | Làm **cuối cùng** | — | chưa lên plan lại |
+| — | ~~Suno~~ | — | — | ❌ **ĐÃ BỎ** (Alex 2026-12-07) |
 **Tổng đã duyệt (không tính plan 5, Suno, K15): ≈ 118 giờ công.** Vượt xa 48 giờ làm tuần tự → cần chạy song song **và/hoặc cắt** (mục 6).
 
 ## 3. Quyết định chung (Alex chốt)
@@ -29,8 +29,8 @@ Biến hone từ bản Spotify-clone thành sản phẩm có gói **Free / Premi
 | Thống kê | Theo track + artist + playlist (không album); lượt nghe tính từ **60 giây** hoặc hết bài; **chia sẻ = người đã đăng nhập mở link** (`?ref=`); admin xem được từng người, **có nhật ký kiểm toán** |
 | Phân quyền | **Premium:** nhạc bản quyền, Autoplay / mood queue / Daily Mix / AI Playlist / Blend, lyrics toàn màn hình, dịch lyrics, Wrapped đủ bộ. **Free:** search thông minh, Release Radar, menu bài + queue kéo thả, About this song, Wrapped rút gọn |
 | Đã bỏ | **AI DJ, AI insight, bảng người nghe nhiều nhất, thẻ chia sẻ lyric / Wrapped, trang `/wrapped` riêng, phím tắt, visualizer sóng nhạc thật** |
-| Tạm dừng | **Plan 5 playback engine** (gapless / crossfade / normalize / sleep timer) |
-| Làm sau cùng | Suno |
+| Đã bỏ (2026-12-07) | **Plan 5 playback engine** (gapless / crossfade / normalize / sleep timer) |
+| Đã bỏ (2026-12-07) | Suno |
 | Backlog | Listen Together, PWA offline, Lossless, EQ |
 
 ## 4. Thứ tự phụ thuộc và migration

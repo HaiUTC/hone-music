@@ -1,7 +1,7 @@
 // Blend (createBlendInvite + acceptBlend) với Supabase GIẢ (không DB thật, không AI). Chạy: node scripts/test-blend.mjs (Node >= 22.18)
 import "./lib/ts-alias.mjs";
 import { fakeSb, lit } from "./lib/fake-sb.mjs";
-const { createBlendInvite, acceptBlend } = await import("../src/use-cases/recommend/blend.ts");
+const { createBlendInvite, acceptBlend, revokeBlendInvite } = await import("../src/use-cases/recommend/blend.ts");
 
 let fails = 0;
 const check = (n, ok, x = "") => (ok || fails++, console.log(`${ok ? "PASS" : "FAIL"}  ${n}${ok ? "" : "  " + x}`));
@@ -151,6 +151,31 @@ console.error = quiet;
   console.error = quiet;
   const wins = [r1, r2].filter((x) => "playlistId" in x).length;
   check("hai lần bấm nhận cùng lúc: đúng MỘT thắng, đúng một playlist", wins === 1 && d.playlists.length === 1 && d.blends[0].status === "accepted", J([r1.code ?? "ok", r2.code ?? "ok", d.playlists.length]));
+}
+
+// thu hồi lời mời đang chờ
+{
+  const db = world({ blends: [
+    { id: "p1", inviter_id: "A", target_id: "B", status: "pending", code: "c-ab", expires_at: ago(-3), playlist_id: null },
+    { id: "p2", inviter_id: "A", target_id: "C", status: "pending", code: "c-ac", expires_at: ago(-3), playlist_id: null },
+    { id: "p3", inviter_id: "B", target_id: "A", status: "pending", code: "c-ba", expires_at: ago(-3), playlist_id: null },
+    { id: "d1", inviter_id: "A", target_id: "H", status: "accepted", code: "c-ah", expires_at: ago(-3), playlist_id: "pl-1" },
+  ] });
+  const r = await revokeBlendInvite(mk(db), { inviterId: "A", targetId: "B" });
+  check("thu hồi: xoá đúng lời mời đang chờ A→B", r.ok === true && r.removed === 1 && !db.blends.some((b) => b.id === "p1"), J(r));
+  check("thu hồi không đụng lời mời khác (A→C, B→A) hay blend đã nhận", ["p2", "p3", "d1"].every((id) => db.blends.some((b) => b.id === id)));
+  const again = await revokeBlendInvite(mk(db), { inviterId: "A", targetId: "B" });
+  check("thu hồi lần hai: không còn gì để xoá → ok, removed 0", again.ok === true && again.removed === 0);
+  const acc = await revokeBlendInvite(mk(db), { inviterId: "A", targetId: "H" });
+  check("blend đã nhận KHÔNG thu hồi được (chỉ pending)", acc.ok === true && acc.removed === 0 && db.blends.some((b) => b.id === "d1"));
+  const notMine = await revokeBlendInvite(mk(db), { inviterId: "C", targetId: "A" });
+  check("người không phải người mời không xoá được lời mời của người khác", notMine.ok === true && notMine.removed === 0 && db.blends.some((b) => b.id === "p3"));
+  const rein = await createBlendInvite(mk(db), { inviterId: "A", targetId: "B", now: NOW });
+  check("sau khi thu hồi có thể mời lại, ra MÃ MỚI (link cũ chết)", "code" in rein && rein.code !== "c-ab" && rein.reused === false, J(rein));
+  console.error = () => {};
+  const bad = await revokeBlendInvite(mk(world(), { fail: { blends: { delete: "db down" } } }), { inviterId: "A", targetId: "B" });
+  console.error = quiet;
+  check("DB lỗi → failed, không ném", bad.ok !== true && bad.code === "failed", J(bad));
 }
 
 console.log(fails ? `\n${fails} FAIL` : "\nALL PASS");

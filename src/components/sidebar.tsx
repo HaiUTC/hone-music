@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { Suspense } from "react";
 import CreateMenu from "@/components/create-menu";
 import LibraryList from "@/components/library-list";
@@ -11,6 +12,11 @@ export default function Sidebar() {
         <Suspense fallback={<div className="h-9 w-24 rounded-full bg-elevated" />}><CreateMenu /></Suspense>
       </div>
       <Suspense fallback={<LibrarySkeleton />}><LibraryList /></Suspense>
+      <nav aria-label="Legal" className="flex flex-wrap gap-x-4 gap-y-1 px-5 py-3 text-xs text-muted">
+        <Link href="/terms" className="hover:text-white hover:underline">Terms</Link>
+        <Link href="/privacy" className="hover:text-white hover:underline">Privacy</Link>
+        <Link href="/refund" className="hover:text-white hover:underline">Refunds</Link>
+      </nav>
     </aside>
   );
 }

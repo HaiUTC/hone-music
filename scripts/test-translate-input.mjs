@@ -1,6 +1,6 @@
 // Dịch lyrics (thuần logic): input, chia nhóm, kiểm kết quả AI, ráp lại, băm. Chạy: node scripts/test-translate-input.mjs (Node >= 22.18)
 import "./lib/ts-alias.mjs";
-const { LANGS, langName, isLang, TRANSLATE, parseTranslateRequest, lyricsLines, translatable, chunk, validateTranslation, assemble, TRANSLATE_SYSTEM, buildTranslateUser } = await import("../src/use-cases/translate-lyrics-input.ts");
+const { LANGS, langName, isLang, storedLang, TRANSLATE, parseTranslateRequest, lyricsLines, translatable, chunk, validateTranslation, assemble, TRANSLATE_SYSTEM, buildTranslateUser } = await import("../src/use-cases/translate-lyrics-input.ts");
 const { sourceHash } = await import("../src/use-cases/translate-hash.ts");
 
 let fails = 0;
@@ -56,5 +56,6 @@ check("prompt user: lời đi vào dạng chuỗi JSON (dấu nháy / xuống d�
 check("sourceHash: sha256 hex 64 ký tự, ổn định, khác khi lời đổi 1 ký tự", sourceHash("abc").length === 64 && sourceHash("abc") === sourceHash("abc") && sourceHash("abc") !== sourceHash("abd") && sourceHash("abc") === "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad");
 check("sourceHash: xử lý Unicode (tiếng Việt)", sourceHash("Mưa") !== sourceHash("Mua") && sourceHash("").length === 64);
 
+check("storedLang: mã hợp lệ → giữ; rác / rỗng / sai kiểu / mã đã bỏ → null (tắt dịch)", storedLang("vi") === "vi" && storedLang("ja") === "ja" && [null, undefined, "", "xx", "VI", 5, {}, "vi "].every((v) => storedLang(v) === null));
 console.log(fails ? `\n${fails} FAIL` : "\nALL PASS");
 process.exit(fails ? 1 : 0);

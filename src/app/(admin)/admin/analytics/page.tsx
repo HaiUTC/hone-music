@@ -10,6 +10,7 @@ import { actionLabel, getAuditLog } from "@/use-cases/analytics/get-audit-log";
 import { getOverview } from "@/use-cases/analytics/get-overview";
 import { parseRangeDays } from "@/use-cases/analytics/range-param";
 import { PRESET_DAYS } from "@/use-cases/stats-range";
+import { STATS_TZ } from "@/use-cases/stats-range";
 
 export const metadata = { title: "Analytics" };
 
@@ -67,7 +68,7 @@ async function AuditLog() {
           <tbody>
             {rows.map((r) => (
               <tr key={r.id} className="border-t border-white/5">
-                <td className="py-2 text-muted tabular-nums">{new Date(r.at).toLocaleString("en-US", { timeZone: "UTC", month: "short", day: "numeric", hour: "2-digit", minute: "2-digit", hour12: false })}</td>
+                <td className="py-2 text-muted tabular-nums">{new Date(r.at).toLocaleString("en-US", { timeZone: STATS_TZ, month: "short", day: "numeric", hour: "2-digit", minute: "2-digit", hour12: false })}</td>
                 <td>{r.admin}</td><td className="text-muted">{actionLabel(r.action)}</td><td>{r.target ?? "—"}</td>
               </tr>
             ))}

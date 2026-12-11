@@ -3,7 +3,7 @@
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Lock, Shuffle } from "@phosphor-icons/react/dist/ssr";
-import { startBlend } from "@/app/(app)/blend/actions";
+import { cancelBlendInvite, startBlend } from "@/app/(app)/blend/actions";
 import BlendLink from "@/components/blend-link";
 import { useUpgrade } from "@/stores/upgrade-store";
 
@@ -27,6 +27,12 @@ export default function BlendButton({ targetId, name, premium }: { targetId: str
     else setError(r.error ?? "Couldn't start the Blend");
   });
 
+  const cancel = () => start(async () => {
+    const r = await cancelBlendInvite(targetId);
+    if (r.error) setError(r.error);
+    else { setCode(null); setError(null); }
+  });
+
   return (
     <div className="w-full max-w-md">
       <button type="button" disabled={pending} onClick={click} className={`${BTN} disabled:opacity-60`}><Shuffle size={16} weight="bold" />{pending ? "Creating…" : "Blend"}</button>
@@ -35,6 +41,7 @@ export default function BlendButton({ targetId, name, premium }: { targetId: str
         <div className="mt-3 rounded-lg bg-elevated p-4">
           <p className="mb-3 text-sm">Send this link to <b>{name}</b>. Only they can accept it, and it expires in 7 days.</p>
           <BlendLink code={code} />
+          <button type="button" disabled={pending} onClick={cancel} className="mt-3 text-sm font-bold text-muted hover:text-white hover:underline disabled:opacity-60">{pending ? "Cancelling…" : "Cancel invite"}</button>
         </div>
       )}
     </div>

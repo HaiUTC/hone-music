@@ -115,3 +115,15 @@ async function undoClaim(unclaim: () => PromiseLike<{ error: { message: string }
   const r = await unclaim();
   console.error("[acceptBlend] rolled back:", why, r.error ? `— UNCLAIM FAILED: ${r.error.message}` : "");
 }
+
+/** Người mời thu hồi lời mời ĐANG CHỜ gửi cho `targetId` (link cũ chết ngay; có thể mời lại sau). Chỉ xoá hàng `pending` do chính họ tạo: lời mời đã nhận không bị đụng. */
+export async function revokeBlendInvite(sb: SupabaseClient, input: { inviterId: string; targetId: string }): Promise<{ ok: true; removed: number } | Fail> {
+  try {
+    const r = await sb.from("blends").delete().eq("inviter_id", input.inviterId).eq("target_id", input.targetId).eq("status", "pending").select("id");
+    db("blends", r);
+    return { ok: true, removed: (r.data ?? []).length };
+  } catch (e) {
+    console.error("[revokeBlendInvite]", e instanceof Error ? e.message : e);
+    return fail("failed");
+  }
+}

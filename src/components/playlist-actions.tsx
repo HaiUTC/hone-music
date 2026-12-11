@@ -1,9 +1,10 @@
 "use client";
 
 import { useCallback, useRef, useState } from "react";
-import { DotsThree, Globe, LinkSimple, Lock, PencilSimple, Trash, UserPlus } from "@phosphor-icons/react/dist/ssr";
+import { DotsThree, Globe, LinkSimple, Lock, PencilSimple, Trash, UserGear, UserPlus } from "@phosphor-icons/react/dist/ssr";
 import { deletePlaylist, unsavePlaylist, updatePlaylist } from "@/app/(app)/playlist/actions";
 import EditPlaylistModal from "@/components/edit-playlist-modal";
+import PlaylistCollaboratorsModal from "@/components/playlist-collaborators-modal";
 import InviteButton from "@/components/invite-button";
 import { useDismiss } from "@/hooks/use-dismiss";
 import { useToast } from "@/hooks/use-toast";
@@ -12,6 +13,8 @@ import { shareEntity } from "@/lib/share";
 type Props = {
   id: string; name: string; description: string | null; isPublic: boolean; cover: string | null;
   isMember: boolean; memberCount: number; inviteCode: string | null;
+  /** chủ playlist: có mục Manage collaborators (gỡ người, đặt lại link) */
+  isOwner?: boolean; ownerId?: string; members?: { id: string; name: string; avatar: string | null; hone?: boolean }[];
   /** đã lưu vào Library (chỉ nghe) */
   saved?: boolean;
 };
@@ -21,7 +24,7 @@ const item = "flex w-full items-center gap-3 rounded-sm px-3 py-2.5 text-left te
 /** Nút "…" của trang playlist: Edit details · Delete · Make private/public · Share, kèm modal sửa, hộp xác nhận xoá và toast. */
 export default function PlaylistActions(p: Props) {
   const [menu, setMenu] = useState(false);
-  const [modal, setModal] = useState<"edit" | "delete" | null>(null);
+  const [modal, setModal] = useState<"edit" | "delete" | "collab" | null>(null);
   const [setToast, toastNode] = useToast();
   const [busy, setBusy] = useState(false);
   const box = useRef<HTMLDivElement>(null);
@@ -57,6 +60,7 @@ export default function PlaylistActions(p: Props) {
           <div role="menu" className="absolute top-full left-0 z-30 mt-2 w-60 rounded-md bg-[#282828] p-1 shadow-2xl shadow-black/60">
             {p.isMember && <button role="menuitem" className={item} onClick={() => { setMenu(false); setModal("edit"); }}><PencilSimple size={18} />Edit details</button>}
             {p.isMember && <button role="menuitem" className={item} onClick={() => { setMenu(false); setModal("delete"); }}><Trash size={18} />Delete</button>}
+            {p.isOwner && p.ownerId && <button role="menuitem" className={item} onClick={() => { setMenu(false); setModal("collab"); }}><UserGear size={18} />Manage collaborators</button>}
             {p.isMember && (
               <button role="menuitem" className={item} onClick={togglePublic}>
                 {p.isPublic ? <><Lock size={18} />Make private</> : <><Globe size={18} />Make public</>}
@@ -69,6 +73,8 @@ export default function PlaylistActions(p: Props) {
       </div>
 
       {modal === "edit" && <EditPlaylistModal id={p.id} name={p.name} description={p.description} isPublic={p.isPublic} cover={p.cover} onClose={() => setModal(null)} />}
+
+      {modal === "collab" && p.ownerId && <PlaylistCollaboratorsModal playlistId={p.id} name={p.name} ownerId={p.ownerId} members={p.members ?? []} onClose={() => setModal(null)} />}
 
       {modal === "delete" && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4">

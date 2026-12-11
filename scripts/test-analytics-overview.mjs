@@ -16,7 +16,7 @@ const db = () => ({
 });
 const seen = [];
 const rpcs = (over = {}) => ({
-  stats_overview: (a) => { seen.push(["overview", a]); return a.p_from === "2026-11-29T00:00:00.000Z" ? [{ plays: 112, listeners: 40, skips: 20, completions: 80, shares: 5 }] : [{ plays: 100, listeners: 50, skips: 20, completions: 60, shares: 0 }]; },
+  stats_overview: (a) => { seen.push(["overview", a]); return a.p_from === "2026-11-28T17:00:00.000Z" ? [{ plays: 112, listeners: 40, skips: 20, completions: 80, shares: 5 }] : [{ plays: 100, listeners: 50, skips: 20, completions: 60, shares: 0 }]; },
   stats_series: (a) => { seen.push(["series", a]); return [{ bucket: "2026-11-29T00:00:00+00:00", plays: 10, listeners: 4, shares: 1 }, { bucket: "2026-11-30T00:00:00+00:00", plays: "7", listeners: 3, shares: 0 }]; },
   stats_top: (a) => { seen.push(["top", a]); return a.p_entity === "track" ? [{ id: T1, plays: 9, listeners: 4, shares: 2 }, { id: T3, plays: 3, listeners: 1, shares: 0 }] : a.p_entity === "artist" ? [{ id: A1, plays: 12, listeners: 5, shares: 2 }] : [{ id: P1, plays: 6, listeners: 3, shares: 1 }, { id: P2, plays: 1, listeners: 1, shares: 0 }]; },
   ...over,
@@ -25,13 +25,13 @@ const run = (d = 7, o = {}, rp = rpcs()) => getOverview(fakeSb(db(), { rpc: rp, 
 
 const o = await run(7);
 const card = (k) => o.cards.find((c) => c.key === k);
-check("khoảng: 7 ngày tới đầu ngày UTC mai, bucket theo ngày", o.days === 7 && o.range.from === "2026-11-29T00:00:00.000Z" && o.range.to === "2026-12-06T00:00:00.000Z" && o.bucket === "day", J(o.range));
+check("khoảng: 7 ngày tới đầu ngày VN mai, bucket theo ngày", o.days === 7 && o.range.from === "2026-11-28T17:00:00.000Z" && o.range.to === "2026-12-05T17:00:00.000Z" && o.bucket === "day", J(o.range));
 check("ô Plays / Listeners / Shares / Skips có giá trị + so kỳ trước", card("plays").value === 112 && J(card("plays").delta) === J({ dir: "up", pct: 12 }) && card("listeners").value === 40 && J(card("listeners").delta) === J({ dir: "down", pct: 20 }) && card("shares").value === 5 && card("shares").delta.dir === "new" && card("skips").value === 20 && card("skips").delta.dir === "flat", J(o.cards));
 check("ô Skips: tăng là xấu (goodWhen = down); các ô khác tăng là tốt", card("skips").goodWhen === "down" && ["plays", "listeners", "shares", "completion"].every((k) => card(k).goodWhen === "up"));
 check("tỉ lệ nghe hết = completions / (plays + skips) = 80/132 → 61%, không so kỳ trước", card("completion").value === 61 && card("completion").unit === "%" && card("completion").delta === null, J(card("completion")));
-check("gọi stats_overview đúng 2 lần: kỳ này và kỳ trước liền kề", J(seen.filter((x) => x[0] === "overview").map((x) => x[1].p_from).sort()) === J(["2026-11-22T00:00:00.000Z", "2026-11-29T00:00:00.000Z"]));
+check("gọi stats_overview đúng 2 lần: kỳ này và kỳ trước liền kề", J(seen.filter((x) => x[0] === "overview").map((x) => x[1].p_from).sort()) === J(["2026-11-21T17:00:00.000Z", "2026-11-28T17:00:00.000Z"]));
 check("chuỗi theo ngày; giá trị chuỗi số ép về số", o.series.length === 2 && o.series[1].plays === 7 && o.series[0].bucket.startsWith("2026-11-29"));
-check("stats_series: toàn hệ thống ('all', id null), bucket day", J(seen.find((x) => x[0] === "series")[1]) === J({ p_entity: "all", p_id: null, p_from: "2026-11-29T00:00:00.000Z", p_to: "2026-12-06T00:00:00.000Z", p_bucket: "day" }));
+check("stats_series: toàn hệ thống ('all', id null), bucket day", J(seen.find((x) => x[0] === "series")[1]) === J({ p_entity: "all", p_id: null, p_from: "2026-11-28T17:00:00.000Z", p_to: "2026-12-05T17:00:00.000Z", p_bucket: "day" }));
 check("top bài: có tên bài + nghệ sĩ; bài đã xoá hiện '(deleted)'", J(o.top.track.map((r) => [r.name, r.sub])) === J([["Song One", "Artist One"], ["(deleted)", null]]), J(o.top.track));
 check("top nghệ sĩ + playlist có tên; playlist đã xoá '(deleted)'", o.top.artist[0].name === "Artist One" && o.top.playlist[0].name === "Playlist One" && o.top.playlist[1].name === "(deleted)");
 check("số liệu từng dòng top được giữ", J([o.top.track[0].plays, o.top.track[0].listeners, o.top.track[0].shares]) === J([9, 4, 2]));
@@ -39,7 +39,7 @@ check("stats_top gọi cho 3 loại, giới hạn 10", J(seen.filter((x) => x[0]
 check("có dữ liệu → hasData", o.hasData === true);
 
 const c90 = await run(90), c30 = await run(30);
-check("90 ngày vẫn theo ngày; 30 ngày cũng vậy", c90.bucket === "day" && c30.bucket === "day" && c90.range.from === "2026-09-07T00:00:00.000Z");
+check("90 ngày vẫn theo ngày; 30 ngày cũng vậy", c90.bucket === "day" && c30.bucket === "day" && c90.range.from === "2026-09-06T17:00:00.000Z");
 
 // chưa có dữ liệu
 const empty = await run(30, {}, rpcs({ stats_overview: () => [{ plays: 0, listeners: 0, skips: 0, completions: 0, shares: 0 }], stats_top: () => [], stats_series: () => [] }));

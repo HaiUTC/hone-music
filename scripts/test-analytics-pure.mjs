@@ -17,8 +17,8 @@ check("range: lạ / thiếu / rác → 30", [undefined, null, "", "0", "8", "36
 check("range: mảng chuỗi lấy phần tử đầu (?range=7&range=90)", parseRangeDays(["7", "90"]) === 7);
 {
   const now = new Date("2026-12-05T10:00:00Z"), { cur, prev } = comparisonRanges(7, now);
-  check("kỳ này 7 ngày kết thúc ở đầu ngày UTC mai", cur.to === "2026-12-06T00:00:00.000Z" && cur.from === "2026-11-29T00:00:00.000Z", J(cur));
-  check("kỳ trước liền kề, cùng độ dài, không chồng", prev.to === cur.from && prev.from === "2026-11-22T00:00:00.000Z", J(prev));
+  check("kỳ này 7 ngày kết thúc ở đầu ngày VN mai (5/12 17:00Z)", cur.to === "2026-12-05T17:00:00.000Z" && cur.from === "2026-11-28T17:00:00.000Z", J(cur));
+  check("kỳ trước liền kề, cùng độ dài, không chồng", prev.to === cur.from && prev.from === "2026-11-21T17:00:00.000Z", J(prev));
   const c90 = comparisonRanges(90, now);
   check("90 ngày: kỳ trước 90 ngày (tổng 180 < 400)", (new Date(c90.prev.to) - new Date(c90.prev.from)) / 86400000 === 90);
 }
@@ -72,17 +72,19 @@ check("polyline: chuỗi 'x,y x,y'", polyline([{ x: 0, y: 50 }, { x: 33.333333, 
 check("wrapped kind: 30d / year, thiếu / lạ → year", parseWrappedKind("30d") === "30d" && parseWrappedKind("year") === "year" && [undefined, "", "x", "30D", 5].every((v) => parseWrappedKind(v) === "year") && parseWrappedKind(["30d", "year"]) === "30d");
 {
   const r = wrappedRange("year", new Date("2026-12-05T10:00:00Z"));
-  check("This year: từ 1/1 UTC đến đầu ngày mai", r.from === "2026-01-01T00:00:00.000Z" && r.to === "2026-12-06T00:00:00.000Z", J(r));
+  check("This year: từ 1/1 giờ VN (31/12 17:00Z) đến đầu ngày VN mai", r.from === "2025-12-31T17:00:00.000Z" && r.to === "2026-12-05T17:00:00.000Z", J(r));
   const jan1 = wrappedRange("year", new Date("2026-01-01T00:30:00Z"));
-  check("This year đúng ngày 1/1: chỉ một ngày", jan1.from === "2026-01-01T00:00:00.000Z" && jan1.to === "2026-01-02T00:00:00.000Z", J(jan1));
-  const dec31 = wrappedRange("year", new Date("2027-12-31T23:59:59Z"));
-  check("This year cuối năm: không vượt 400 ngày", (new Date(dec31.to) - new Date(dec31.from)) / 86400000 <= 400 && dec31.to === "2028-01-01T00:00:00.000Z", J(dec31));
+  check("This year đúng ngày 1/1: chỉ một ngày", jan1.from === "2025-12-31T17:00:00.000Z" && jan1.to === "2026-01-01T17:00:00.000Z", J(jan1));
+  const dec31 = wrappedRange("year", new Date("2027-12-31T16:59:59Z")); // 23:59:59 ngày 31/12 giờ VN
+  check("This year cuối năm: không vượt 400 ngày", (new Date(dec31.to) - new Date(dec31.from)) / 86400000 <= 400 && dec31.to === "2027-12-31T17:00:00.000Z", J(dec31));
   const leap = wrappedRange("year", new Date("2028-12-31T12:00:00Z"));
   check("năm nhuận 366 ngày vẫn ≤ 400", (new Date(leap.to) - new Date(leap.from)) / 86400000 === 366, J(leap));
+  const eve = wrappedRange("year", new Date("2025-12-31T18:00:00Z")); // 01:00 ngày 1/1/2026 ở VN: đã là năm mới
+  check("This year: đêm giao thừa UTC đã là năm mới ở VN", eve.from === "2025-12-31T17:00:00.000Z" && eve.to === "2026-01-01T17:00:00.000Z", J(eve));
   const d30 = wrappedRange("30d", new Date("2026-12-05T10:00:00Z"));
-  check("Last 30 days: 30 ngày kết thúc đầu ngày mai", d30.from === "2026-11-06T00:00:00.000Z" && d30.to === "2026-12-06T00:00:00.000Z", J(d30));
+  check("Last 30 days: 30 ngày kết thúc đầu ngày mai", d30.from === "2026-11-05T17:00:00.000Z" && d30.to === "2026-12-05T17:00:00.000Z", J(d30));
   const early = wrappedRange("30d", new Date("2026-01-10T10:00:00Z"));
-  check("Last 30 days đầu năm: lùi sang năm trước", early.from === "2025-12-12T00:00:00.000Z", J(early));
+  check("Last 30 days đầu năm: lùi sang năm trước", early.from === "2025-12-11T17:00:00.000Z", J(early));
 }
 
 // ── wrapped-format

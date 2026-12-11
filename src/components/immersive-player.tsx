@@ -56,7 +56,7 @@ export default function ImmersivePlayer() {
   const restartOrPrev = () => (time > 3 && seek ? seek(0) : prev());
 
   return (
-    <div ref={box} role="dialog" aria-modal="true" aria-label="Full screen lyrics" className="fixed inset-0 z-40 flex h-dvh flex-col overflow-hidden bg-black text-white">
+    <div ref={box} role="dialog" aria-modal="true" aria-label="Full screen lyrics" className="fixed inset-0 z-40 flex flex-col overflow-hidden bg-black text-white">
       {/* nền: bìa phóng to + mờ; không có bìa → màu trơn */}
       <div aria-hidden className="absolute inset-0 overflow-hidden bg-gradient-to-br from-[#2a2a2a] to-black">
         {track.cover && (

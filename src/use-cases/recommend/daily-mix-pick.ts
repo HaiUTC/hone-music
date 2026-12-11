@@ -39,5 +39,5 @@ export function pickMix(cands: MixCand[], o: PickOptions): string[] {
   let newSel = mmr(fresh, { limit: limit - targetFam });
   if (famSel.length < targetFam) newSel = mmr(fresh, { limit: limit - famSel.length });
   else if (newSel.length < limit - targetFam) famSel = mmr(fam, { limit: limit - newSel.length });
-  return mmr([...famSel, ...newSel], { limit }).map((c) => c.id);
+  return mmr([...famSel, ...newSel], { limit, fillShort: true }).map((c) => c.id);
 }

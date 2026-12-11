@@ -2,7 +2,7 @@ import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 import { authPath } from "@/use-cases/safe-next";
 
-const PUBLIC = ["/auth/", "/api/billing/webhook", "/api/stream/"]; // webhook Stripe tự xác thực bằng chữ ký; /api/stream tự trả 401 JSON (thẻ <audio> không theo được redirect sang trang đăng nhập)
+const PUBLIC = ["/auth/", "/api/billing/webhook", "/api/stream/", "/terms", "/privacy", "/refund"]; // webhook Stripe tự xác thực bằng chữ ký; /api/stream tự trả 401 JSON (thẻ <audio> không theo được redirect sang trang đăng nhập)
 // trang cũ đã thay bằng modal trên trang chủ; chỉ còn chuyển hướng cho link / bookmark cũ
 const OLD_AUTH_PAGES: Record<string, "login" | "signup" | "forgot"> = { "/login": "login", "/signup": "signup", "/forgot-password": "forgot" };
 

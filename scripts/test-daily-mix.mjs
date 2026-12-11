@@ -1,7 +1,7 @@
 // Daily Mix + Discover (`buildMixes`) với Supabase GIẢ (không DB thật, không AI). Chạy: node scripts/test-daily-mix.mjs (Node >= 22.18)
 import "./lib/ts-alias.mjs";
 import { fakeSb, fakeMatchTracks, lit } from "./lib/fake-sb.mjs";
-const { buildMixes } = await import("../src/use-cases/recommend/daily-mix.ts");
+const { buildMixes, clearMixPlanCache, mixPlanCacheSize } = await import("../src/use-cases/recommend/daily-mix.ts");
 
 let fails = 0;
 const check = (n, ok, x = "") => (ok || fails++, console.log(`${ok ? "PASS" : "FAIL"}  ${n}${ok ? "" : "  " + x}`));
@@ -29,7 +29,7 @@ function world() {
     artist_follows: [],
   };
 }
-const build = (user = "u1", db = world(), opts = { rpc: { match_tracks: fakeMatchTracks } }, now = NOW) => buildMixes(fakeSb(db, opts), user, { model: M, now });
+const build = (user = "u1", db = world(), opts = { rpc: { match_tracks: fakeMatchTracks } }, now = NOW) => { clearMixPlanCache(); return buildMixes(fakeSb(db, opts), user, { model: M, now }); }; // mỗi tình huống test bắt đầu với đệm trống
 
 const mixes = await build();
 const byKind = Object.fromEntries(mixes.map((m) => [m.kind, m]));
@@ -63,5 +63,37 @@ check("model khác (chưa lập chỉ mục): không Daily Mix, Discover vẫn c
 check("có follow nghệ sĩ: vẫn đủ 3 mix, Discover vẫn có bài của nghệ sĩ đó nếu chưa nghe (o3)", await (async () => { const db = world(); db.artist_follows.push({ user_id: "u1", artist_id: "A-o3" }); db.tracks.find((t) => t.id === "o3").artist_id = "A-o3"; const r = await build("u1", db); return r.length === 3 && ids(r[2]).includes("o3"); })());
 check("lỗi DB được ném ra", await build("u1", world(), { rpc: { match_tracks: fakeMatchTracks }, fail: { likes: "boom" } }).then(() => false, (e) => /boom/.test(e.message)) && await build("u1", world(), { rpc: { match_tracks: fakeMatchTracks }, fail: { match_tracks: "boom2" } }).then(() => false, (e) => /boom2/.test(e.message)));
 check("trần nghệ sĩ: một nghệ sĩ có 8 bài chill vẫn chỉ chiếm ≤ 2 chỗ trong 10 bài đầu của Chill Mix", await (async () => { const db = world(); db.tracks.filter((t) => t.id.startsWith("c")).forEach((t) => { t.artist_id = "X"; t.artists = { name: "artist X" }; }); const r = await build("u1", db); const chill = r.find((m) => m.title === "Chill Mix"); return !!chill && chill.tracks.slice(0, 10).filter((t) => t.artist === "artist X").length <= 2; })());
+// ── bộ nhớ đệm kế hoạch mix
+{
+  const rpcCount = (sb) => sb.calls.filter((c) => c === "rpc:match_tracks").length;
+  const run = (db, user = "u1", now = NOW, model = M) => { const sb = fakeSb(db, { rpc: { match_tracks: fakeMatchTracks } }); return buildMixes(sb, user, { model, now }).then((m) => ({ m, sb })); };
+  const key = (m) => m.map((x) => `${x.kind}:${ids(x).join()}`).join("|");
+  clearMixPlanCache();
+  const first = await run(world());
+  check("lần đầu: gọi match_tracks (mỗi cụm + Discover) và lưu đệm", rpcCount(first.sb) >= 3 && mixPlanCacheSize() === 1, String(rpcCount(first.sb)));
+  const second = await run(world());
+  check("lần hai cùng gu / cùng ngày: KHÔNG gọi match_tracks nữa, kết quả y hệt", rpcCount(second.sb) === 0 && key(second.m) === key(first.m), String(rpcCount(second.sb)));
+  check("lần hai vẫn đọc lại bài qua truy vấn của user (đủ trường ListTrack)", second.m.every((m) => m.tracks.length >= 5 && m.tracks.every((t) => t.title && t.artist)));
+  const liked = world(); liked.likes.push({ user_id: "u1", track_id: "c5", created_at: ago(0.5), tracks: { artist_id: "A-c5" } });
+  const third = await run(liked);
+  check("thích thêm một bài → gu đổi → tính lại (gọi match_tracks), có thêm mục đệm", rpcCount(third.sb) >= 3 && mixPlanCacheSize() === 2);
+  const nextDay = await run(world(), "u1", new Date(NOW.getTime() + 86_400_000));
+  check("sang ngày mới → tính lại với hạt giống mới", rpcCount(nextDay.sb) >= 3);
+  const late = await run(world(), "u1", new Date(NOW.getTime() + 31 * 60_000));
+  check("quá 30 phút → tính lại (để 'bài đã nghe' cập nhật)", rpcCount(late.sb) >= 3);
+  const twin = world(); twin.likes = twin.likes.map((l) => ({ ...l, user_id: "u2" })); // u2 thích đúng những bài như u1
+  clearMixPlanCache(); await run(world());
+  const other = await run(twin, "u2");
+  check("người dùng khác (cùng bài đã thích) không dùng chung đệm của u1: vẫn tính riêng", rpcCount(other.sb) >= 3 && mixPlanCacheSize() === 2, String(rpcCount(other.sb)));
+  clearMixPlanCache();
+  const hit = await run(world());
+  const hidden = world(); hidden.tracks = hidden.tracks.filter((t) => t.id !== hit.m[0].tracks[0].id); // RLS giấu bài đầu của mix 1
+  const after = await run(hidden);
+  check("bài bị RLS giấu sau khi lập kế hoạch không lọt vào mix lấy từ đệm", rpcCount(after.sb) === 0 && after.m.every((m) => !ids(m).includes(hit.m[0].tracks[0].id)));
+  clearMixPlanCache();
+  for (let i = 0; i < 205; i++) await buildMixes(fakeSb(world(), { rpc: { match_tracks: fakeMatchTracks } }), `user-${i}`, { model: M, now: NOW });
+  check("đệm có trần 200 mục (không phình mãi)", mixPlanCacheSize() <= 200, String(mixPlanCacheSize()));
+}
+
 console.log(fails ? `\n${fails} FAIL` : "\nALL PASS");
 process.exit(fails ? 1 : 0);

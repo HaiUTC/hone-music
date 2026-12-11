@@ -5,9 +5,10 @@ import { notFound } from "next/navigation";
 import { TableSkeleton } from "@/components/skeleton";
 import { supabaseServer } from "@/infra/supabase/server";
 import { getUserListening, LISTENING_DAYS, LISTENING_LIMIT } from "@/use-cases/analytics/get-user-listening";
+import { STATS_TZ } from "@/use-cases/stats-range";
 
 export const metadata = { title: "Listening history" };
-const when = (iso: string) => new Date(iso).toLocaleString("en-US", { timeZone: "UTC", month: "short", day: "numeric", hour: "2-digit", minute: "2-digit", hour12: false });
+const when = (iso: string) => new Date(iso).toLocaleString("en-US", { timeZone: STATS_TZ, month: "short", day: "numeric", hour: "2-digit", minute: "2-digit", hour12: false });
 const mmss = (ms: number) => `${Math.floor(ms / 60000)}:${String(Math.floor((ms % 60000) / 1000)).padStart(2, "0")}`;
 
 async function History({ params }: { params: PageProps<"/admin/analytics/users/[id]">["params"] }) {

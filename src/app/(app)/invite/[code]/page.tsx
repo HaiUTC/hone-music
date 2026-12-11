@@ -18,7 +18,7 @@ async function Content({ params }: { params: PageProps<"/invite/[code]">["params
       <div className="w-full max-w-sm rounded-lg bg-elevated p-8 text-center">
         {invite ? (
           <>
-            <Cover className="mx-auto mb-6 size-40" />
+            <Cover src={invite.cover} className="mx-auto mb-6 size-40" />
             <p className="text-sm text-muted">{invite.ownerName} invited you to a playlist</p>
             <h1 className="my-2 text-3xl font-black break-words">{invite.name}</h1>
             <form action={joinPlaylist.bind(null, code)} className="mt-6">
