@@ -1,9 +1,9 @@
 "use client";
 
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { useRef, useState } from "react";
 import { useFormStatus } from "react-dom";
-import { Lock, MusicNotesPlus, Plus, Sparkle, X } from "@phosphor-icons/react/dist/ssr";
+import { Lock, MusicNote, MusicNotesPlus, Plus, Sparkle, X } from "@phosphor-icons/react/dist/ssr";
 import { createPlaylist } from "@/app/(app)/playlist/actions";
 import AiPlaylistModal from "@/components/ai-playlist-modal";
 import { useDismiss } from "@/hooks/use-dismiss";
@@ -26,6 +26,7 @@ function PlaylistItem() {
 /** Nút "Create" ở sidebar → popover (Playlist, AI playlist). Tự đóng khi chuyển trang. */
 export default function CreateMenu() {
   const pathname = usePathname();
+  const router = useRouter();
   const [openAt, setOpenAt] = useState<string | null>(null);
   const open = openAt === pathname;
   const [ai, setAi] = useState(false);
@@ -50,6 +51,14 @@ export default function CreateMenu() {
             <span>
               <p className="flex items-center gap-1.5 font-bold">AI playlist{isPremium === false && <Lock size={14} weight="fill" />}</p>
               <p className="text-sm text-muted">Describe a mood, get a playlist</p>
+            </span>
+          </button>
+          <button type="button" title={isPremium === false ? "Premium only" : undefined} onClick={() => { setOpenAt(null); if (isPremium === false) showUpgrade("Creating songs with AI is for Premium members."); else router.push("/ai-music"); }}
+            className={`flex w-full items-center gap-3 rounded-md p-2 text-left ${isPremium === false ? "cursor-not-allowed opacity-45" : "hover:bg-white/10"}`}>
+            <span className="flex size-12 shrink-0 items-center justify-center rounded-full bg-white/10"><MusicNote size={24} weight="fill" /></span>
+            <span>
+              <p className="flex items-center gap-1.5 font-bold">AI song{isPremium === false && <Lock size={14} weight="fill" />}</p>
+              <p className="text-sm text-muted">Describe a song, get two versions</p>
             </span>
           </button>
         </div>

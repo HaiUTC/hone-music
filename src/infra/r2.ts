@@ -34,6 +34,11 @@ export const presignUpload = (key: string, contentType: string, contentLength?: 
     signableHeaders: new Set(["content-type", "cache-control"]),
   });
 
+/** Ghi file từ SERVER (vd. nhạc AI tải từ kie.ai về). Cùng Cache-Control như upload của trình duyệt: key chứa uuid nên cache vĩnh viễn được. Lỗi thì ném ra. */
+export const putObject = async (key: string, body: Uint8Array, contentType: string) => {
+  await r2.send(new PutObjectCommand({ Bucket: bucketFor(key), Key: key, Body: body, ContentType: contentType, CacheControl: UPLOAD_CACHE_CONTROL }));
+};
+
 /** Xoá file (lỗi thì bỏ qua — file mồ côi chỉ tốn chỗ, không ảnh hưởng chức năng). */
 export const deleteObject = async (key: string) => {
   try { await r2.send(new DeleteObjectCommand({ Bucket: bucketFor(key), Key: key })); } catch { /* bỏ qua: file mồ côi chỉ tốn chỗ */ }

@@ -26,7 +26,7 @@ export default function PrivacyPage() {
       </section>
       <section>
         <h2>AI providers</h2>
-        <p>To power smart search, mood tags, &quot;About this song&quot;, mood queues, AI playlists and lyrics translation we send text to an external AI provider: song titles, artist names and lyrics (to index and translate them), and the text you type into mood or AI-playlist boxes. We don&apos;t send your email, name or listening history. The provider processes this text to return a result and is bound by its own terms.</p>
+        <p>To power smart search, mood tags, &quot;About this song&quot;, mood queues, AI playlists and lyrics translation we send text to an external AI provider: song titles, artist names and lyrics (to index and translate them), and the text you type into mood or AI-playlist boxes. If you create a song with AI, the description, style and lyrics you type are sent to an AI music provider, which generates the audio; we keep the finished songs private to your account. We don&apos;t send your email, name or listening history. The provider processes this text to return a result and is bound by its own terms.</p>
       </section>
       <section>
         <h2>Who else handles your data</h2>
