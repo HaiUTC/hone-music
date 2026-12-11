@@ -21,6 +21,17 @@ body {
   input:is([type="checkbox"], [type="radio"], [type="range"], [type="file"], [type="submit"]):not(:disabled) { cursor: pointer; }
 }
 
+/* điều hướng bằng bàn phím: mọi thứ focus được đều có viền trắng rõ trên nền tối (chỉ hiện với bàn phím, không hiện khi bấm chuột).
+   Nằm trong @layer base nên class `outline-none` ở ô nhập có khung riêng vẫn thắng. */
+@layer base {
+  :focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+}
+
+/* người bật "giảm chuyển động" của hệ điều hành: tắt hiệu ứng trượt / phóng / chuyển màu (nội dung vẫn đúng, chỉ không còn chuyển động) */
+@media (prefers-reduced-motion: reduce) {
+  *, ::before, ::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
+}
+
 /* thanh cuộn mảnh như Spotify */
 * { scrollbar-width: thin; scrollbar-color: #5a5a5a transparent; }
 
