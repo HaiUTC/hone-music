@@ -19,7 +19,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
     <div className="flex h-dvh flex-col overflow-hidden">
       <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:top-2 focus:left-2 focus:z-50 focus:rounded-full focus:bg-white focus:px-4 focus:py-2 focus:font-bold focus:text-black">Skip to main content</a>
       <LikesLoader />
-      <EntitlementLoader />
+      <Suspense><EntitlementLoader /></Suspense>
       <AutoplayBridge />
       <AppHeader />
       <div className="flex min-h-0 flex-1 gap-2 px-2 pb-2">
