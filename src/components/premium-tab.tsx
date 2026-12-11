@@ -108,7 +108,7 @@ export default async function PremiumTab({ userId, searchParams }: { userId: str
 
   if (view === "plans") {
     const blocked = !running ? undefined : ownView?.kind === "payment_failed" ? CHANGE_PLAN_MESSAGES.payment_failed : ownView?.kind === "cancels" ? CHANGE_PLAN_MESSAGES.cancelling : undefined;
-    const current: CurrentPlan | undefined = running && own ? { plan: own.plan as Plan, interval: own.interval as Interval, blocked, familyMembers } : undefined;
+    const current: CurrentPlan | undefined = running && own ? { plan: own.plan as Plan, interval: own.interval as Interval, blocked, familyMembers, renewsOn: own.currentPeriodEnd } : undefined;
     return (
       <div className="px-6 pb-10">
         <BackLink userId={userId}>Back to Premium</BackLink>

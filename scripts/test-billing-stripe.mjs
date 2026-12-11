@@ -2,7 +2,7 @@
 import "./lib/ts-alias.mjs";
 import { fakeSb } from "./lib/fake-sb.mjs";
 const { invoiceRows, formatMoney, listInvoices } = await import("../src/use-cases/list-invoices.ts");
-const { changePlan, CHANGE_PLAN_MESSAGES } = await import("../src/use-cases/change-plan.ts");
+const { changePlan, previewPlanChange, CHANGE_PLAN_MESSAGES } = await import("../src/use-cases/change-plan.ts");
 
 let fails = 0;
 const check = (n, ok, x = "") => (ok || fails++, console.log(`${ok ? "PASS" : "FAIL"}  ${n}${ok ? "" : "  " + x}`));
@@ -55,7 +55,7 @@ const NOW = new Date("2026-12-05T10:00:00Z");
   applied.length = 0; const { stripe, log } = mkStripe();
   const r = await changePlan(sbFor(row()), stripe, U, "family_monthly", NOW);
   check("đổi Individual → Family: ok", r.ok === true, J(r));
-  check("tra giá theo lookup_key; lấy gói của CHÍNH người này; đổi đúng item sang giá mới với proration", J(log.list[0].lookup_keys) === J(["family_monthly"]) && log.retrieve[0] === "sub_1" && J(log.update[0]) === J(["sub_1", { items: [{ id: "si_1", price: "price_family_m" }], proration_behavior: "create_prorations" }]), J(log));
+  check("tra giá theo lookup_key; lấy gói của CHÍNH người này; đổi đúng item sang giá mới, lập hoá đơn + trừ thẻ ngay phần chênh (always_invoice)", J(log.list[0].lookup_keys) === J(["family_monthly"]) && log.retrieve[0] === "sub_1" && J(log.update[0]) === J(["sub_1", { items: [{ id: "si_1", price: "price_family_m" }], proration_behavior: "always_invoice", payment_behavior: "error_if_incomplete" }]), J(log));
   check("ghi ngay gói mới vào DB (plan family, user đúng, eventAt = bây giờ)", applied.length === 1 && applied[0].p_plan === "family" && applied[0].p_interval === "month" && applied[0].p_user === U && applied[0].p_sub_id === "sub_1" && applied[0].p_event_at === NOW.toISOString(), J(applied));
 }
 const reject = async (r, planKey, code, over = {}) => { applied.length = 0; const { stripe, log } = mkStripe(over); const res = await changePlan(sbFor(r), stripe, U, planKey, NOW); return res.ok === false && res.code === code && log.update.length === 0 && applied.length === 0; };
@@ -77,6 +77,38 @@ check("gói Stripe không có item → failed", await reject(row(), "family_mont
   check("Stripe từ chối (thẻ lỗi) → failed, không ghi DB, không ném, không lộ lỗi gốc", r.ok === false && r.code === "failed" && applied.length === 0 && !CHANGE_PLAN_MESSAGES.failed.includes("declined"));
   const r2 = await changePlan(sbFor(row(), { fail: { subscriptions: "db down" } }), mkStripe().stripe, U, "family_monthly", NOW);
   check("DB lỗi khi đọc gói → failed, không gọi Stripe", r2.ok === false && r2.code === "failed");
+}
+
+// ── xem trước đổi gói (hộp xác nhận)
+{
+  const previews = [];
+  const withPreview = (over = {}, pv = {}) => {
+    const m = mkStripe(over);
+    m.stripe.invoices = { createPreview: async (p) => { previews.push(p); if (pv.throws) throw new Error("stripe down"); return { amount_due: pv.due ?? 1200, total: pv.total ?? pv.due ?? 1200, currency: "USD", lines: { data: pv.lines ?? [{ period: { end: 1_800_000_000 } }, { period: { end: 1_790_000_000 } }] } }; } };
+    return m;
+  };
+  applied.length = 0; previews.length = 0;
+  const m = withPreview({}, { due: 1200 });
+  const r = await previewPlanChange(sbFor(row()), m.stripe, U, "family_monthly");
+  check("xem trước: số tiền trừ NGAY lấy từ hoá đơn xem trước của Stripe, tiền tệ viết thường", r.ok && r.dueNowCents === 1200 && r.creditCents === 0 && r.currency === "usd", J(r));
+  check("xem trước: ngày gia hạn = kỳ kết thúc muộn nhất trong các dòng", r.ok && r.renewsOn === new Date(1_800_000_000 * 1000).toISOString(), J(r));
+  check("xem trước: hỏi đúng item + giá mới + always_invoice; KHÔNG đổi gói, KHÔNG ghi DB", J(previews[0]) === J({ customer: "cus_1", subscription: "sub_1", subscription_details: { items: [{ id: "si_1", price: "price_family_m" }], proration_behavior: "always_invoice" } }) && m.log.update.length === 0 && applied.length === 0, J(previews));
+  const down = await previewPlanChange(sbFor(row({ plan: "family" })), withPreview({}, { due: 0, total: -800 }).stripe, U, "individual_monthly");
+  check("xem trước hạ gói: không trừ tiền, báo số tiền ghi có", down.ok && down.dueNowCents === 0 && down.creditCents === 800, J(down));
+  const zero = await previewPlanChange(sbFor(row()), withPreview({}, { due: 0, total: 0 }).stripe, U, "family_monthly");
+  check("xem trước: chênh lệch 0 → không trừ, không ghi có", zero.ok && zero.dueNowCents === 0 && zero.creditCents === 0, J(zero));
+  const noLines = await previewPlanChange(sbFor(row()), withPreview({}, { lines: [] }).stripe, U, "family_monthly");
+  check("xem trước: không có dòng nào → renewsOn null (UI dùng ngày hiện có)", noLines.ok && noLines.renewsOn === null, J(noLines));
+  const same = await previewPlanChange(sbFor(row()), withPreview().stripe, U, "individual_monthly");
+  check("xem trước dùng chung luật với đổi thật: đúng gói đang dùng → same_plan", same.ok === false && same.code === "same_plan", J(same));
+  const canc = await previewPlanChange(sbFor(row({ cancel_at_period_end: true })), withPreview().stripe, U, "family_monthly");
+  check("xem trước: đang lên lịch huỷ → cancelling", canc.ok === false && canc.code === "cancelling", J(canc));
+  const other = await previewPlanChange(sbFor(row()), withPreview({ metaUser: OTHER }).stripe, U, "family_monthly");
+  check("xem trước: gói Stripe của người khác → no_subscription", other.ok === false && other.code === "no_subscription", J(other));
+  console.error = () => {};
+  const boom = await previewPlanChange(sbFor(row()), withPreview({}, { throws: true }).stripe, U, "family_monthly");
+  console.error = quiet;
+  check("xem trước: Stripe lỗi → failed, không ném", boom.ok === false && boom.code === "failed", J(boom));
 }
 console.error = quiet;
 check("mọi mã lỗi đều có thông báo", ["no_subscription", "payment_failed", "cancelling", "same_plan", "plan_missing", "failed"].every((c) => typeof CHANGE_PLAN_MESSAGES[c] === "string" && CHANGE_PLAN_MESSAGES[c].length > 10));

@@ -8,7 +8,7 @@ import { supabaseServer } from "@/infra/supabase/server";
 import { supabaseService } from "@/infra/supabase/service";
 import { saveBillingCustomer } from "@/use-cases/apply-stripe-event";
 import { premiumPath } from "@/use-cases/billing-paths";
-import { changePlan } from "@/use-cases/change-plan";
+import { changePlan, previewPlanChange, type PlanPreview } from "@/use-cases/change-plan";
 import { createPortalUrl, parsePortalFlow } from "@/use-cases/portal-session";
 import { loginPath } from "@/use-cases/safe-next";
 import { parsePlanKey } from "@/use-cases/stripe-plans";
@@ -90,6 +90,15 @@ export async function switchPlan(formData: FormData) {
   if (!result.ok) return back(user.id, { view: "plans", change_error: result.code });
   revalidatePath("/", "layout"); // Premium của chính họ (và cả gia đình nếu có) đổi
   return back(user.id, { changed: "1" });
+}
+
+/** Cho hộp xác nhận đổi gói: số tiền sẽ bị trừ ngay / được ghi có + ngày gia hạn tiếp theo. Chỉ đọc, không đổi gì. */
+export async function previewPlanSwitch(rawPlanKey: string): Promise<PlanPreview> {
+  const planKey = parsePlanKey(rawPlanKey);
+  const { user } = await currentUser();
+  if (!planKey) return { ok: false, code: "plan_missing" };
+  if (!stripeConfigured()) return { ok: false, code: "failed" };
+  return previewPlanChange(supabaseService(), stripe(), user.id, planKey);
 }
 
 /** Form action: mở Stripe Customer Portal. `flow` = manage (chung) | cancel (thẳng màn huỷ gói) | payment (thẳng màn đổi thẻ + địa chỉ). */

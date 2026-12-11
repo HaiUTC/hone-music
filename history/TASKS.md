@@ -1,7 +1,7 @@
 # TASKS — Spotify-clone (budget 30h)
 
 Mỗi phần có: **Thông tin** (link tới file plan riêng) và **Task** (checkbox). Khi làm: `[ ]` chưa làm · `[~]` đang làm · `[x]` xong (ghi cách verify ở LOG.md).
-Tiến độ (2026-12-11): toàn bộ code A–K xong; migration `0001`–`0017` đã chạy. **2026-12-07: bỏ Plan 5 + Suno; dọn nợ code.** Còn lại chỉ là việc ngoài code của Alex (deploy / DNS / CORS R2 / Vercel Pro / Sentry / DMARC / webhook Stripe), cổng production K15 và xem bằng mắt (xem “Còn lại” cuối file). Backlog: Listen Together, PWA offline, Lossless.
+Tiến độ (2026-12-11): toàn bộ code A–K xong; migration `0001`–`0017` đã chạy. **2026-12-07: bỏ Plan 5 + Suno; dọn nợ code.** Còn lại chỉ là việc ngoài code của Alex (deploy / DNS / CORS R2 / DMARC / webhook Stripe sandbox), cổng production K15 và xem bằng mắt (xem “Còn lại” cuối file). Backlog: Listen Together, PWA offline, Lossless.
 
 ---
 
@@ -112,8 +112,9 @@ Tiến độ (2026-12-11): toàn bộ code A–K xong; migration `0001`–`0017`
   - Xoá `ai-quota.ts` (không dùng; bảng / RPC trong DB để nguyên)
   - K15 phần code: trang **/terms /privacy /refund** (công khai, link ở sidebar, sitemap; đặt `NEXT_PUBLIC_SUPPORT_EMAIL` để hiện dòng liên hệ), header bảo mật + **CSP Report-Only** (đổi sang enforce sau khi Console production sạch), skip-link
   - `scripts/clean-orphan-uploads.mjs`: dọn file ảnh mồ côi trên R2 (mặc định chỉ liệt kê; `--delete` mới xoá; đã chạy thử: 0 mồ côi)
-  - Không phải code, còn lại cho Alex: Vercel Pro, R2 Custom Domain + CORS (`cache-control`), Sentry, DMARC Resend, webhook Stripe + env Vercel, `~/package.json` ở thư mục home; chip mood energetic / focus / party / angry cần **gắn tag cho bài** (script gắn mood có sẵn; chạy là ghi dữ liệu thật nên chờ Alex quyết)
-- [ ] **Cổng production K15 (bắt buộc trước khi Stripe live):** Vercel Pro, R2 Custom Domain + CORS, Sentry + analytics, Terms / Privacy / Refund (nêu admin xem được lịch sử nghe, lyric gửi tới nhà cung cấp AI), CSP, DMARC, a11y, dọn H5 + J1
+  - Không phải code, còn lại cho Alex: R2 Custom Domain + CORS (`cache-control`), DMARC Resend, webhook Stripe (sandbox) + env Vercel, `~/package.json` ở thư mục home; chip mood energetic / focus / party / angry cần **gắn tag cho bài** (script gắn mood có sẵn; chạy là ghi dữ liệu thật nên chờ Alex quyết)
+- [~] **Cổng production K15** — **Alex chốt 2026-12-11: chỉ chạy Stripe sandbox (không bật live), không Sentry, không Vercel Pro (ở lại Hobby)** nên các mục đó bỏ. Còn: R2 Custom Domain + CORS, DMARC, CSP enforce, a11y. Terms / Privacy / Refund, H5, J1 đã xong
+- [x] **Đổi gói có hộp xác nhận (2026-12-11):** trước đây `create_prorations` chỉ cộng phần chênh vào hoá đơn kỳ sau (đổi lên Family không bị trừ ngay) và bấm là đổi luôn. Nay `always_invoice` + `error_if_incomplete` (trừ thẻ ngay, thẻ lỗi thì KHÔNG đổi) và bấm “Switch to…” mở hộp xác nhận: đổi từ gì sang gì, số tiền bị trừ ngay / được ghi có (lấy từ `invoices.createPreview` của Stripe), ngày gia hạn, cảnh báo mất thành viên Family. `test-billing-stripe` 39 check PASS. Alex xem bằng mắt hộp xác nhận sau khi deploy.
 - [x] **Billing chuyển vào hồ sơ (xong 2026-12-05, Alex kiểm tay xong):** không còn trang `/premium`; gói + thanh toán nằm ở tab **Premium** trong hồ sơ của chính mình (`/user/<id>?tab=premium`), kiểu Spotify: thẻ “Your Premium” (Available subscriptions · Manage · Cancel / Resume) + thẻ “Payment” (Payment history · Payment methods and billing) + Family. Đổi gói làm NGAY TRONG APP (`change-plan.ts`, proration; Portal của tài khoản không bật đổi gói), lịch sử thanh toán đọc từ Stripe (`list-invoices.ts`), Cancel / Payment methods mở thẳng màn tương ứng của Customer Portal (`portal-session.ts`, tự lùi về trang chung nếu Stripe từ chối). `/premium` còn lại chỉ là route redirect cho các nút Upgrade / bookmark cũ (giữ query). Không có “Redeem” (không có mã giảm giá). Tests: `billing-paths`, `billing-stripe` (đã vào test-all).
 - **Đã bỏ (2026-12-07):** Plan 5 playback engine (gapless, crossfade, normalize, sleep timer, EQ, prefetch bài kế) và Suno. **Backlog (chưa lên plan):** Listen Together, PWA offline, Lossless
 
@@ -122,7 +123,7 @@ Tiến độ (2026-12-11): toàn bộ code A–K xong; migration `0001`–`0017`
 ## Nợ / việc còn mở (rà soát 2026-12-03)
 - **CORS R2 (chặn upload ảnh, cần Alex làm ở dashboard):** thêm `cache-control` vào AllowedHeaders của bucket (hiện chỉ có `content-type`). Xong chạy `node --env-file=.env.local scripts/test-r2.mjs` phải PASS cả 4. Token R2 của app không có quyền sửa CORS.
 - Sau khi gắn domain: thêm origin `https://music.honetrade.com` (và `https://hone-music.vercel.app` nếu dùng) vào CORS bucket R2; đổi `pub-*.r2.dev` sang Custom Domain; Supabase Site URL + Redirect URLs.
-- Vercel chỉ có biến môi trường ở Production (preview của nhánh khác sẽ không chạy được); Hobby plan chỉ cho phi thương mại.
+- Vercel chỉ có biến môi trường ở Production (preview của nhánh khác sẽ không chạy được); ở lại Hobby plan (Alex chốt 2026-12-11, không lên Pro; vì chỉ chạy Stripe sandbox nên chưa thu tiền thật).
 - `~/package.json` (+ lockfile) bị ghi đè nhầm ở thư mục home — Next còn cảnh báo "ignored pnpm-lock.yaml in /Users/thanhhai"; Alex chọn "để sau".
 - Auth: DMARC cho Resend (mail vào Spam) — Alex tự làm ở Cloudflare DNS.
 - ~~Đăng ký tài khoản mới chưa giữ `next`~~ → đã sửa 2026-12-04 (`next` đi theo link xác nhận email → trang Email confirmed → nút Log in quay lại đúng link mời); `test-signup-redirect` 4, `test-safe-next`, `test-guard`. Alex thử bằng email thật.
@@ -134,6 +135,8 @@ Tiến độ (2026-12-11): toàn bộ code A–K xong; migration `0001`–`0017`
 ---
 
 ## Còn lại (2026-12-11)
-**Việc của Alex (ngoài code):** DNS `music` (A 76.76.21.21) · Supabase Site URL + Redirect URLs · R2: CORS (origin + `cache-control`) + Custom Domain, rồi `test-r2.mjs` · Vercel Pro + region hàm · Sentry · DMARC Resend · webhook Stripe + env Vercel · `~/package.json` ở thư mục home · gắn mood cho bài (chip energetic / focus / party / angry) · xem bằng mắt: lyric panel, nhóm I, F4, lyrics toàn màn hình trên iOS Safari.
-**Cổng production K15 (trước Stripe live):** đổi CSP Report-Only → enforce khi Console production sạch; rà a11y.
+**Đã xong & kiểm chứng (2026-12-11):** domain `music.honetrade.com` chạy (HTTP 200, `NEXT_PUBLIC_SITE_URL` đúng); Stripe **sandbox** trên production: endpoint “Hone production” → `/api/billing/webhook` (5 sự kiện), `STRIPE_WEBHOOK_SECRET` đúng, hủy gói trong portal đã đồng bộ về DB (`cancel_at_period_end = true`, `stripe_events` ghi nhận). `vercel.json` đã đặt region `hnd1`.
+**Việc của Alex còn lại (ngoài code):** Supabase Site URL + Redirect URLs (xác nhận bằng đăng nhập thử trên domain thật) · R2: CORS (origin + `cache-control`) + Custom Domain, rồi `test-r2.mjs` · Worker `hone-stream` + `STREAM_*` trên Vercel (nếu chưa) · DMARC Resend (không cần quan tâm, Alex bỏ) · `~/package.json` ở thư mục home · gắn mood cho bài (chip energetic / focus / party / angry) · xem bằng mắt: lyric panel, nhóm I, F4, lyrics toàn màn hình trên iOS Safari.
+**Đã bỏ (2026-12-11):** Stripe live, Sentry, Vercel Pro.
+**Cổng production K15 (còn lại):** đổi CSP Report-Only → enforce khi Console production sạch; rà a11y.
 **Chạy script Node ≥ 22** (`.nvmrc` = 22; máy có `~/.nvm/versions/node/v24.19.0`). `test-hone-identity` cần `next build && next start -p 3100`.

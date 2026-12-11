@@ -2,15 +2,16 @@
 
 import { useState } from "react";
 import { Check } from "@phosphor-icons/react/dist/ssr";
-import { startCheckout, switchPlan } from "@/app/(app)/billing/actions";
+import { startCheckout } from "@/app/(app)/billing/actions";
 import PendingButton from "@/components/pending-button";
+import SwitchPlanModal from "@/components/switch-plan-modal";
 import { formatUsd, PLAN_INFO, planKeyOf, priceCents, type Interval, type Plan } from "@/use-cases/stripe-plans";
 
 const FREE = ["Millions of songs, playlists and artists", "Smart search (by meaning, lyrics, typos)", "Release Radar", "Song menu and drag-and-drop queue", "About this song", "Wrapped (short version)"];
 const PREMIUM = ["Licensed music — Premium only", "Autoplay, mood queue, Daily Mix, AI Playlist, Blend", "Full-screen lyrics and lyrics translation", "Full Wrapped"];
 
 /** Gói đang dùng (chỉ truyền khi có gói đang chạy): thẻ đó đánh dấu "Your plan", các thẻ khác thành nút "Switch to…". `blocked` = lý do chưa đổi được (hiện thay nút). */
-export type CurrentPlan = { plan: Plan; interval: Interval; blocked?: string; familyMembers?: number };
+export type CurrentPlan = { plan: Plan; interval: Interval; blocked?: string; familyMembers?: number; renewsOn?: string | null };
 
 /** Thẻ giá Free / Individual / Family + công tắc Monthly / Yearly. Chưa có gói: nút mua → Stripe Checkout (`startCheckout`). Đã có gói: Free ẩn, nút đổi gói tại chỗ (`switchPlan`). */
 export default function PremiumPlans({ current }: { current?: CurrentPlan }) {
@@ -37,12 +38,13 @@ export default function PremiumPlans({ current }: { current?: CurrentPlan }) {
         )}
         {(["individual", "family"] as const).map((plan) => <PlanCard key={plan} plan={plan} interval={interval} current={current} />)}
       </div>
-      {current && <p className="mt-4 text-center text-xs text-muted">Switching is instant. The price difference is prorated on your next invoice.</p>}
+      {current && <p className="mt-4 text-center text-xs text-muted">Switching takes effect right away. We&apos;ll show you exactly what you&apos;ll pay and ask you to confirm first.</p>}
     </div>
   );
 }
 
 function PlanCard({ plan, interval, current }: { plan: Plan; interval: Interval; current?: CurrentPlan }) {
+  const [confirming, setConfirming] = useState(false);
   const info = PLAN_INFO[plan];
   const cents = priceCents(plan, interval);
   const mine = current?.plan === plan && current.interval === interval;
@@ -60,11 +62,16 @@ function PlanCard({ plan, interval, current }: { plan: Plan; interval: Interval;
         <button disabled className="mt-6 w-full rounded-full bg-white/10 py-3 font-bold text-muted">Current plan</button>
       ) : current?.blocked ? (
         <p className="mt-6 rounded-lg bg-white/5 p-3 text-center text-sm text-muted">{current.blocked}</p>
+      ) : current ? (
+        <button onClick={() => setConfirming(true)} className="mt-6 w-full rounded-full bg-brand py-3 font-bold text-black hover:scale-105">{`Switch to ${info.name} ${interval === "year" ? "yearly" : "monthly"}`}</button>
       ) : (
-        <form action={current ? switchPlan : startCheckout} className="mt-6">
+        <form action={startCheckout} className="mt-6">
           <input type="hidden" name="planKey" value={planKeyOf(plan, interval)} />
-          <PendingButton pending={current ? "Switching…" : "Redirecting to Stripe…"} className="w-full rounded-full bg-brand py-3 font-bold text-black hover:scale-105">{current ? `Switch to ${info.name} ${interval === "year" ? "yearly" : "monthly"}` : `Get ${info.name}`}</PendingButton>
+          <PendingButton pending="Redirecting to Stripe…" className="w-full rounded-full bg-brand py-3 font-bold text-black hover:scale-105">{`Get ${info.name}`}</PendingButton>
         </form>
+      )}
+      {confirming && current && (
+        <SwitchPlanModal from={{ plan: current.plan, interval: current.interval }} to={{ plan, interval }} renewsOn={current.renewsOn ?? null} losesMembers={losesMembers ? current.familyMembers ?? 0 : 0} onClose={() => setConfirming(false)} />
       )}
       {losesMembers && !mine && !current?.blocked && <p className="mt-3 text-center text-xs text-red-300">Your {current?.familyMembers} Family {current?.familyMembers === 1 ? "member" : "members"} will lose Premium.</p>}
       {!current && <p className="mt-3 text-center text-xs text-muted">Cancel any time. Secure checkout by Stripe.</p>}
