@@ -6,7 +6,7 @@ import type { PlayerTrack } from "@/domain/types";
 import { useTrackMenu } from "@/stores/track-menu-store";
 
 // Tailwind cần thấy nguyên văn các lớp này, nên không ghép chuỗi.
-const REVEAL = { row: "opacity-0 group-hover/row:opacity-100", group: "opacity-0 group-hover:opacity-100", always: "" } as const;
+const REVEAL = { row: "opacity-0 group-hover/row:opacity-100 pointer-coarse:opacity-100", group: "opacity-0 group-hover:opacity-100 pointer-coarse:opacity-100", always: "" } as const;
 
 /**
  * "…" ở cuối dòng bài → mở menu bài (Add to queue · Play next · Add to playlist · Share · Go to artist · Remove).
@@ -24,7 +24,7 @@ export default function TrackMenuButton({ track, playlistId, reveal = "row", siz
         if (st.target?.anchor === e.currentTarget) return st.close();
         st.open({ track, at: { rect: e.currentTarget.getBoundingClientRect() }, anchor: e.currentTarget, playlistId });
       }}
-      className={`shrink-0 text-muted hover:text-white focus-visible:opacity-100 ${open ? "" : REVEAL[reveal]} ${className}`}
+      className={`tap shrink-0 text-muted hover:text-white focus-visible:opacity-100 ${open ? "" : REVEAL[reveal]} ${className}`}
     ><DotsThree weight="bold" size={size} /></button>
   );
 }

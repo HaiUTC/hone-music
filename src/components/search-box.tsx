@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter, useSearchParams } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { MagnifyingGlass, Play, X } from "@phosphor-icons/react/dist/ssr";
 import Cover from "@/components/cover";
 import { useUserId } from "@/hooks/use-user-id";
@@ -29,6 +29,7 @@ export default function SearchBox() {
   const isPremium = useEntitlement((s) => s.isPremium);
   const [value, setValue] = useState(useSearchParams().get("q") ?? "");
   const [open, setOpen] = useState(false);
+  const listId = useId(); // header và trang /search (iPhone) đều có ô tìm kiếm → id phải khác nhau
   const [found, setFound] = useState<{ q: string; hits: Hit[] }>({ q: "", hits: [] });
   const [recents, setRecents] = useState<Hit[]>([]);
   const [active, setActive] = useState(-1);
@@ -90,7 +91,7 @@ export default function SearchBox() {
   const showPopover = open && (!!q || items.length > 0);
 
   return (
-    <div ref={box} className="relative w-[474px]">
+    <div ref={box} className="relative w-full">
       <form
         onSubmit={(e) => {
           e.preventDefault();
@@ -101,7 +102,7 @@ export default function SearchBox() {
       >
         <MagnifyingGlass size={24} className="text-muted group-focus-within:text-white" />
         <input
-          ref={input} value={value} autoComplete="off" placeholder="What do you want to play?" role="combobox" aria-expanded={showPopover} aria-controls="search-suggestions"
+          ref={input} value={value} autoComplete="off" placeholder="What do you want to play?" role="combobox" aria-expanded={showPopover} aria-controls={listId}
           onChange={(e) => { setValue(e.target.value); openBox(); setActive(-1); }}
           onFocus={openBox} onClick={openBox} onKeyDown={onKeyDown}
           className="w-full bg-transparent text-sm outline-none placeholder:text-muted"
@@ -132,7 +133,7 @@ export default function SearchBox() {
               ))}
             </ul>
           )}
-          <ul id="search-suggestions" role="listbox">
+          <ul id={listId} role="listbox">
             {items.map((h, i) => (
               <li key={`${h.kind}-${h.id}`} role="option" aria-selected={i === active} onMouseEnter={() => setActive(i)}
                 title={h.kind === "song" && isLocked(h.track, isPremium) ? "Premium only" : undefined}
@@ -147,7 +148,7 @@ export default function SearchBox() {
                 </button>
                 {canPlay(h, isPremium) && (
                   <button type="button" aria-label={`Play ${h.title}`} onMouseDown={(e) => e.preventDefault()} onClick={() => playHit(h)}
-                    className={`absolute top-2 left-2 flex size-12 items-center justify-center bg-black/55 text-white opacity-0 group-hover:opacity-100 focus-visible:opacity-100 ${h.kind === "artist" ? "rounded-full" : "rounded"} ${i === active ? "opacity-100" : ""}`}>
+                    className={`absolute top-2 left-2 flex size-12 items-center justify-center bg-black/55 text-white pointer-coarse:hidden opacity-0 group-hover:opacity-100 focus-visible:opacity-100 ${h.kind === "artist" ? "rounded-full" : "rounded"} ${i === active ? "opacity-100" : ""}`}>
                     <Play weight="fill" size={22} />
                   </button>
                 )}

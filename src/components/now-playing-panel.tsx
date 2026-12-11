@@ -9,6 +9,7 @@ import { useArtistInfo } from "@/hooks/use-artist-info";
 import { useTrackAbout } from "@/hooks/use-track-about";
 import { usePlayer } from "@/stores/player-store";
 import { useRightPanel } from "@/stores/right-panel-store";
+import { RIGHT_PANEL } from "@/components/right-panel-shell";
 
 /** Cột bên phải "Now playing": ảnh bìa lớn, tên bài + nghệ sĩ, thẻ About this song (phân tích AI đã lưu), thẻ About the artist, thẻ Next in queue. */
 export default function NowPlayingPanel() {
@@ -18,7 +19,7 @@ export default function NowPlayingPanel() {
   if (!open || !hasTrack) return null;
 
   return (
-    <aside aria-label="Now playing" className="flex w-[22rem] shrink-0 animate-[slide-in_0.25s_ease-out] flex-col overflow-hidden rounded-lg bg-panel">
+    <aside aria-label="Now playing" className={RIGHT_PANEL}>
       <div className="flex items-center justify-between p-4 pb-2">
         <h2 className="text-base font-bold">Now playing</h2>
         <button aria-label="Close" onClick={close} className="text-muted hover:text-white"><X size={20} /></button>

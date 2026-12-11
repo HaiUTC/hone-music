@@ -7,8 +7,8 @@ export default function MixHeader({ title, description, covers, songs, totalSeco
   const shown = covers.filter((c): c is string => !!c);
   const tiles = shown.length >= 4 ? shown.slice(0, 4) : shown.slice(0, 1);
   return (
-    <div className={`flex items-end gap-6 bg-gradient-to-b ${gradient} to-transparent p-6 pt-16`}>
-      <div className={`grid size-[232px] shrink-0 overflow-hidden rounded bg-hover shadow-2xl shadow-black/50 ${tiles.length === 4 ? "grid-cols-2 grid-rows-2" : ""}`}>
+    <div className={`flex flex-col items-start gap-4 bg-gradient-to-b ${gradient} to-transparent p-4 pt-12 sm:flex-row sm:items-end sm:gap-6 md:p-6 md:pt-16`}>
+      <div className={`grid size-44 sm:size-[232px] shrink-0 overflow-hidden rounded bg-hover shadow-2xl shadow-black/50 ${tiles.length === 4 ? "grid-cols-2 grid-rows-2" : ""}`}>
         {tiles.length ? tiles.map((src, i) => (
           // eslint-disable-next-line @next/next/no-img-element
           <img key={i} src={src} alt="" className="size-full object-cover" />

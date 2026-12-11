@@ -11,9 +11,9 @@ export default function GuestCardRow({ title, items, round }: { title: string; i
   return (
     <section className="mt-8 first:mt-0">
       <h2 className="mb-1 px-2 text-2xl font-bold">{title}</h2>
-      <div className="grid auto-rows-[0] grid-cols-[repeat(auto-fill,minmax(180px,1fr))] grid-rows-1 overflow-hidden">
+      <div className="flex snap-x overflow-x-auto md:grid md:auto-rows-[0] md:grid-cols-[repeat(auto-fill,minmax(180px,1fr))] md:grid-rows-1 md:overflow-hidden">
         {items.map((c) => (
-          <button key={c.id} onClick={() => open("login", c.next)} className="rounded-md p-3 text-left hover:bg-elevated">
+          <button key={c.id} onClick={() => open("login", c.next)} className="w-40 shrink-0 snap-start rounded-md p-3 text-left hover:bg-elevated md:w-auto md:shrink">
             <Cover src={c.image} round={round} person={round} className="w-full shadow-lg shadow-black/50" />
             <p className="mt-3 truncate font-bold">{c.title}</p>
             <p className="mt-1 line-clamp-2 text-sm text-muted">{c.subtitle}</p>

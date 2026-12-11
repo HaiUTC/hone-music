@@ -6,6 +6,7 @@ import TranslateMenu, { TranslateStatus } from "@/components/translate-menu";
 import { useLyricsTranslation } from "@/hooks/use-lyrics-translation";
 import { usePlayer } from "@/stores/player-store";
 import { useRightPanel } from "@/stores/right-panel-store";
+import { RIGHT_PANEL } from "@/components/right-panel-shell";
 
 /** Cột bên phải: lời bài đang phát (phần hiển thị dùng chung với màn hình toàn màn hình: xem `lyrics-view.tsx`). */
 export default function LyricsPanel() {
@@ -18,7 +19,7 @@ export default function LyricsPanel() {
   if (!open || !track) return null;
 
   return (
-    <aside aria-label="Lyrics" className="flex w-[22rem] shrink-0 animate-[slide-in_0.25s_ease-out] flex-col overflow-hidden rounded-lg bg-panel">
+    <aside aria-label="Lyrics" className={RIGHT_PANEL}>
       <div className="flex items-start justify-between gap-3 p-4 pb-2">
         <div className="min-w-0">
           <h2 className="truncate text-base font-bold">{track.title}</h2>

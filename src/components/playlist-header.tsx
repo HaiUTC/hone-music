@@ -23,8 +23,8 @@ type Props = {
 export default function PlaylistHeader({ name, description, isPublic, cover, members, songs, totalSeconds, saves, inviteCode, blend }: Props) {
   const [first, ...rest] = members;
   return (
-    <div className="flex items-end gap-6 bg-gradient-to-b from-[#4a4a4a] to-transparent p-6 pt-16">
-      <Cover src={cover} className="size-[232px] shrink-0 shadow-2xl shadow-black/50" />
+    <div className="flex flex-col items-start gap-4 bg-gradient-to-b sm:flex-row sm:items-end sm:gap-6 from-[#4a4a4a] to-transparent p-4 pt-12 md:p-6 md:pt-16">
+      <Cover src={cover} className="size-44 sm:size-[232px] shrink-0 shadow-2xl shadow-black/50" />
       <div className="min-w-0">
         <p className="text-sm font-bold">{blend ? "Blend" : isPublic ? "Public Playlist" : "Private Playlist"}</p>
         <h1 className="my-2 line-clamp-2 text-[clamp(3rem,7vw,6rem)] leading-none font-black">{name}</h1>

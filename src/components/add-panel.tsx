@@ -6,6 +6,7 @@ import { X } from "@phosphor-icons/react/dist/ssr";
 import SongPicker from "@/components/song-picker";
 import { useAddPanel } from "@/stores/add-panel-store";
 import { useRightPanel } from "@/stores/right-panel-store";
+import { RIGHT_PANEL } from "@/components/right-panel-shell";
 
 /** Cột bên phải "Add to playlist" (trượt vào). Tự ẩn khi rời trang playlist đó. */
 export default function AddPanel() {
@@ -15,7 +16,7 @@ export default function AddPanel() {
   if (!playlistId || pathname !== `/playlist/${playlistId}`) return null;
 
   return (
-    <aside aria-label="Add to playlist" className="flex w-[22rem] shrink-0 animate-[slide-in_0.25s_ease-out] flex-col overflow-y-auto rounded-lg bg-panel p-4">
+    <aside aria-label="Add to playlist" className={`${RIGHT_PANEL} !overflow-y-auto p-4`}>
       <div className="mb-4 flex items-center justify-between">
         <h2 className="text-base font-bold">Add to playlist</h2>
         <button aria-label="Close" onClick={close} className="text-muted hover:text-white"><X size={20} /></button>

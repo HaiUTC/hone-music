@@ -15,7 +15,8 @@ type Entry = { key: string; name: string; subtitle: string; cover: string | null
 
 /** Đặt popover cạnh nút tim, luôn nằm trong màn hình: mở xuống nếu đủ chỗ, không thì mở lên (vd. tim ở thanh player). */
 function place(r: DOMRect) {
-  const left = Math.min(Math.max(MARGIN, r.right - W), window.innerWidth - W - MARGIN);
+  const w = Math.min(W, window.innerWidth - MARGIN * 2); // iPhone nhỏ hẹp hơn 352px + lề
+  const left = Math.min(Math.max(MARGIN, r.right - w), window.innerWidth - w - MARGIN);
   const below = window.innerHeight - r.bottom - MARGIN * 2;
   const above = r.top - MARGIN * 2;
   return below >= 420 || below >= above
@@ -110,7 +111,7 @@ export default function SavePopover({ trackId, anchor, onClose }: Props) {
   );
 
   return createPortal(
-    <div ref={pop} role="dialog" aria-label="Add to playlist" style={{ ...pos, width: W }} className="fixed z-50 flex flex-col rounded-lg bg-[#282828] shadow-2xl shadow-black/70">
+    <div ref={pop} role="dialog" aria-label="Add to playlist" style={{ ...pos, width: Math.min(W, window.innerWidth - MARGIN * 2) }} className="fixed z-50 flex flex-col rounded-lg bg-[#282828] shadow-2xl shadow-black/70">
       <div className="px-4 pt-4">
         <h2 className="mb-3 text-sm font-bold text-muted">Add to playlist</h2>
         <label className="flex items-center gap-3 rounded bg-white/10 px-3 py-2 focus-within:ring-1 focus-within:ring-white/40">

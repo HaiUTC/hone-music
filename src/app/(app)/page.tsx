@@ -4,7 +4,7 @@ import { HomeSkeleton } from "@/components/skeleton";
 
 export default function Home() {
   return (
-    <div className="p-5">
+    <div className="p-3 md:p-5">
       <Suspense fallback={<HomeSkeleton />}><HomeSections /></Suspense>
     </div>
   );

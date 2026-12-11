@@ -20,7 +20,7 @@ async function Content({ params }: { params: PageProps<"/made-for-you/[kind]">["
   if (!signedIn) notFound();
   if (needsPremium(kind) && !premium) {
     return (
-      <div className="p-8">
+      <div className="p-5 md:p-8">
         <h1 className="text-3xl font-black">{LABEL[kind.type]}</h1>
         <p className="mt-3 max-w-xl text-muted">{LABEL[kind.type]} is for Premium members. Upgrade to get mixes made from the songs you like.</p>
         <UpgradeButton className="mt-5" />
@@ -29,7 +29,7 @@ async function Content({ params }: { params: PageProps<"/made-for-you/[kind]">["
   }
   if (!mix) {
     return (
-      <div className="p-8">
+      <div className="p-5 md:p-8">
         <h1 className="text-3xl font-black">{LABEL[kind.type]}</h1>
         <p className="mt-3 max-w-xl text-muted">This mix isn&apos;t available right now. Like a few more songs, then check back.</p>
         <Link href="/made-for-you" className="mt-5 inline-block font-bold underline">Back to Made for you</Link>

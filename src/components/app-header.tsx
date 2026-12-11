@@ -7,13 +7,13 @@ import UserMenu from "@/components/user-menu";
 
 export default function AppHeader() {
   return (
-    <header className="grid h-14 grid-cols-[1fr_auto_1fr] items-center px-4">
+    <header className="grid h-14 grid-cols-[1fr_auto] items-center px-4 max-md:px-3 md:grid-cols-[1fr_auto_1fr]">
       <Logo />
-      <div className="flex items-center gap-2">
+      <div className="hidden items-center gap-2 md:flex">
         <Link href="/" aria-label="Home" className="flex size-12 items-center justify-center rounded-full bg-elevated hover:scale-105">
           <House weight="fill" size={24} />
         </Link>
-        <Suspense fallback={<div className="h-12 w-[474px] rounded-full bg-elevated" />}><SearchBox /></Suspense>
+        <div className="w-[clamp(16rem,40vw,474px)]"><Suspense fallback={<div className="h-12 w-full rounded-full bg-elevated" />}><SearchBox /></Suspense></div>
       </div>
       <div className="flex justify-end">
         <Suspense fallback={<div className="size-12 rounded-full bg-elevated" />}><UserMenu /></Suspense>

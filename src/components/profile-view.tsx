@@ -35,13 +35,13 @@ export default function ProfileView({ name, image, tracks, heading, bio, discove
 function ArtistHero({ name, songs, cover, fallback }: { name: string; songs: string; cover: string | null; fallback: string | null }) {
   const bg = cover ?? fallback;
   return (
-    <div className="relative flex h-[408px] items-end overflow-hidden bg-gradient-to-b from-[#4a4a4a] to-[#2a2a2a]">
+    <div className="relative flex h-[300px] items-end overflow-hidden md:h-[408px] bg-gradient-to-b from-[#4a4a4a] to-[#2a2a2a]">
       {bg && (
         // eslint-disable-next-line @next/next/no-img-element
         <img src={bg} alt="" className={`absolute inset-0 size-full object-cover ${cover ? "" : "scale-125 blur-2xl"}`} />
       )}
       <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/10 to-transparent" />
-      <div className="relative min-w-0 p-6">
+      <div className="relative min-w-0 p-4 md:p-6">
         <h1 className="line-clamp-2 text-[clamp(3rem,7vw,6rem)] leading-none font-black">{name}</h1>
         <p className="mt-4 text-sm">{songs}</p>
       </div>

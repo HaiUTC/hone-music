@@ -3,6 +3,7 @@ import { Suspense } from "react";
 import { ListSkeleton } from "@/components/skeleton";
 import { connection } from "next/server";
 import CardRow from "@/components/card-row";
+import SearchBox from "@/components/search-box";
 import ResultList from "@/components/result-list";
 import TopResult from "@/components/top-result";
 import TrackList from "@/components/track-list";
@@ -16,7 +17,7 @@ async function Results({ searchParams }: { searchParams: PageProps<"/search">["s
   const sp = await searchParams;
   const q = one(sp.q).trim();
   const type = TYPES.some(([t]) => t === one(sp.type)) ? one(sp.type) : "all";
-  if (!q) return <p className="p-6 text-muted">Search for songs, artists and playlists.</p>;
+  if (!q) return <p className="p-4 text-muted md:p-6">Search for songs, artists and playlists.</p>;
 
   const { hits, top, topTracks, featuring, didYouMean } = await search(q);
   const of = (kind: string) => hits.filter((h) => h.kind === kind);
@@ -65,5 +66,11 @@ async function Results({ searchParams }: { searchParams: PageProps<"/search">["s
 export const metadata = { title: "Search", robots: { index: false } };
 
 export default function SearchPage(props: PageProps<"/search">) {
-  return <Suspense fallback={<ListSkeleton />}><Results searchParams={props.searchParams} /></Suspense>;
+  return (
+    <>
+      {/* iPhone: header không có ô tìm kiếm (tab "Search" mở trang này) → ô tìm kiếm nằm ngay đầu trang */}
+      <div className="px-4 pt-4 md:hidden"><Suspense fallback={<div className="h-12 rounded-full bg-elevated" />}><SearchBox /></Suspense></div>
+      <Suspense fallback={<ListSkeleton />}><Results searchParams={props.searchParams} /></Suspense>
+    </>
+  );
 }

@@ -32,7 +32,7 @@ function Ranked({ title, rows }: { title: string; rows: { id: string; name: stri
 /** "Your Wrapped" trên hồ sơ CỦA CHÍNH BẠN. Free: tổng + top 1 (server đã cắt); Premium: đủ bộ. */
 export default function WrappedSection({ result, basePath }: { result: WrappedResult; basePath: string }) {
   return (
-    <section aria-label="Your Wrapped" className="px-6 pb-2">
+    <section aria-label="Your Wrapped" className="px-4 pb-2 md:px-6">
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <h2 className="text-2xl font-bold">Your Wrapped</h2>
         <nav aria-label="Wrapped period" className="flex gap-2">

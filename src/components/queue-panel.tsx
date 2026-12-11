@@ -14,6 +14,7 @@ import { useUpgrade } from "@/stores/upgrade-store";
 import { isLocked } from "@/use-cases/is-locked";
 import { useRightPanel } from "@/stores/right-panel-store";
 import { openTrackMenuAt } from "@/stores/track-menu-store";
+import { RIGHT_PANEL } from "@/components/right-panel-shell";
 
 type Tab = "queue" | "recent";
 const TABS: [Tab, string][] = [["queue", "Queue"], ["recent", "Recently played"]];
@@ -27,7 +28,7 @@ export default function QueuePanel() {
   if (!open || !hasTrack) return null;
 
   return (
-    <aside aria-label="Queue" className="flex w-[22rem] shrink-0 animate-[slide-in_0.25s_ease-out] flex-col overflow-hidden rounded-lg bg-panel">
+    <aside aria-label="Queue" className={RIGHT_PANEL}>
       <div className="flex items-center justify-between gap-2 p-4 pb-2">
         <div role="tablist" className="flex gap-1">
           {TABS.map(([id, label]) => (
@@ -64,13 +65,13 @@ function Row({ track, current, onPlay, onRemove, reorder }: { track: PlayerTrack
         </span>
       </button>
       {reorder && (
-        <span className="flex flex-col opacity-0 group-hover:opacity-100 focus-within:opacity-100">
+        <span className="flex flex-col opacity-0 group-hover:opacity-100 focus-within:opacity-100 pointer-coarse:opacity-100">
           <button aria-label={`Move ${track.title} up`} disabled={reorder.first} onClick={reorder.onUp} className="text-muted hover:text-white disabled:opacity-30 disabled:hover:text-muted"><CaretUp size={14} weight="bold" /></button>
           <button aria-label={`Move ${track.title} down`} disabled={reorder.last} onClick={reorder.onDown} className="text-muted hover:text-white disabled:opacity-30 disabled:hover:text-muted"><CaretDown size={14} weight="bold" /></button>
         </span>
       )}
       <TrackMenuButton track={track} reveal="group" size={22} className={onRemove ? "" : "mr-2"} />
-      {onRemove && <button aria-label={`Remove ${track.title} from queue`} onClick={onRemove} className="mr-2 text-muted opacity-0 group-hover:opacity-100 hover:text-white focus-visible:opacity-100"><X size={16} /></button>}
+      {onRemove && <button aria-label={`Remove ${track.title} from queue`} onClick={onRemove} className="tap mr-2 text-muted opacity-0 group-hover:opacity-100 hover:text-white focus-visible:opacity-100 pointer-coarse:opacity-100"><X size={16} /></button>}
     </li>
   );
 }

@@ -13,7 +13,21 @@ body {
   background: #000;
   color: #fff;
   font-family: var(--font-figtree), system-ui, sans-serif;
+  -webkit-text-size-adjust: 100%; /* iPhone xoay ngang không tự phóng chữ */
+  -webkit-tap-highlight-color: transparent;
+  overscroll-behavior: none; /* kéo quá đầu / cuối trang không làm cả app nảy (iOS) */
 }
+
+/* Cảm ứng (iPhone / iPad): ô nhập < 16px làm Safari tự phóng to khi chạm vào → ép 16px; bỏ độ trễ chạm đúp; cuộn trong vùng không kéo theo trang */
+@media (pointer: coarse) {
+  input:not([type="checkbox"], [type="radio"], [type="range"]), textarea, select { font-size: 16px; }
+  button, a, summary, [role="button"], [role="tab"], [role="menuitem"], [role="option"], input, select, label { touch-action: manipulation; }
+  /* nút icon nhỏ: nới vùng chạm ra ~44px mà không đổi bố cục */
+  .tap { position: relative; }
+  .tap::after { content: ""; position: absolute; inset: -12px; }
+}
+main, aside { overscroll-behavior: contain; }
+.pb-safe { padding-bottom: env(safe-area-inset-bottom); }
 
 /* mọi thứ bấm được đều hiện con trỏ bàn tay (Tailwind mặc định để mũi tên cho <button>); nút bị khoá giữ mũi tên */
 @layer base {
@@ -39,7 +53,7 @@ body {
 @keyframes drift { from { transform: scale(1.3) translate(0, 0); } to { transform: scale(1.5) translate(-3%, 2%); } }
 @keyframes slide-in { from { transform: translateX(100%); opacity: 0; } to { transform: none; opacity: 1; } }
 
-/* slider kiểu Spotify: mảnh, trắng; hover → xanh + hiện nút tròn */
+/* slider kiểu Spotify: mảnh, trắng; hover → xanh + hiện nút tròn (cảm ứng không có hover → luôn hiện nút, vùng chạm cao hơn) */
 .slider { appearance: none; background: transparent; height: 12px; cursor: pointer; }
 .slider::-webkit-slider-runnable-track { height: 4px; border-radius: 2px; background: linear-gradient(to right, #fff var(--pct), #4d4d4d var(--pct)); }
 .slider:hover::-webkit-slider-runnable-track { background: linear-gradient(to right, #1ed760 var(--pct), #4d4d4d var(--pct)); }
@@ -50,3 +64,8 @@ body {
 .slider:hover::-moz-range-progress { background: #1ed760; }
 .slider::-moz-range-thumb { width: 12px; height: 12px; border: 0; border-radius: 50%; background: #fff; opacity: 0; }
 .slider:hover::-moz-range-thumb { opacity: 1; }
+@media (pointer: coarse) {
+  .slider { height: 28px; }
+  .slider::-webkit-slider-thumb { width: 16px; height: 16px; margin-top: -6px; opacity: 1; }
+  .slider::-moz-range-thumb { width: 16px; height: 16px; opacity: 1; }
+}

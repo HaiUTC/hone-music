@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { ArrowsOut, Lock, MicrophoneStage, MonitorPlay, Pause, Play, Queue, Repeat, RepeatOnce, Shuffle, SkipBack, SkipForward, SpeakerHigh, SpeakerLow, SpeakerX } from "@phosphor-icons/react/dist/ssr";
 import Cover from "@/components/cover";
+import MiniPlayer from "@/components/mini-player";
 import LikeButton from "@/components/like-button";
 import Slider from "@/components/slider";
 import { usePlaybackPersistence } from "@/hooks/use-playback-persistence";
@@ -21,7 +22,7 @@ import { useUpgrade } from "@/stores/upgrade-store";
 import { IMMERSIVE_UPGRADE_REASON, immersiveAccess } from "@/use-cases/immersive";
 
 const fmt = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
-const btn = "text-muted hover:text-white disabled:opacity-40 disabled:hover:text-muted";
+const btn = "tap text-muted hover:text-white disabled:opacity-40 disabled:hover:text-muted";
 
 export default function PlayerBar() {
   const { queue, index, playing, volume, shuffle, repeat, toggle, next, prev, setVolume, toggleShuffle, cycleRepeat } = usePlayer();
@@ -137,8 +138,11 @@ export default function PlayerBar() {
   if (!track) return null;
 
   return (
-    <footer className="grid h-[72px] grid-cols-[1fr_2fr_1fr] items-center gap-4 px-4">
+    <>
       <audio ref={audio} preload="auto" onTimeUpdate={(e) => setTime(e.currentTarget.currentTime)} onLoadedMetadata={(e) => onLoaded(e.currentTarget)} onEnded={onEnded} onError={onError} />
+      <MiniPlayer track={track} playing={playing} toggle={toggle} time={time} dur={dur} />
+      {/* ≥ 768px: thanh đầy đủ. 768–1023px (iPad dọc) bỏ nút tắt tiếng + thanh âm lượng (iPad chỉnh âm lượng bằng nút cứng) */}
+      <footer className="hidden h-[72px] grid-cols-[minmax(0,1fr)_minmax(0,1.5fr)_auto] items-center gap-4 px-4 md:grid lg:grid-cols-[1fr_2fr_1fr]">
 
       <div className="flex min-w-0 items-center gap-3">
         {track && (
@@ -182,9 +186,10 @@ export default function PlayerBar() {
           className={`${btn} relative ${premium === false ? "opacity-60" : ""}`}>
           <ArrowsOut size={20} />{premium === false && <Lock size={9} weight="fill" className="absolute -top-1 -right-1 text-brand" />}
         </button>
-        <button aria-label="Mute" onClick={() => setVolume(volume === 0 ? 1 : 0)} className={btn}><VolumeIcon size={20} /></button>
-        <Slider label="Volume" value={volume} max={1} className="w-24" onChange={setVolume} />
+        <button aria-label="Mute" onClick={() => setVolume(volume === 0 ? 1 : 0)} className={`${btn} hidden lg:block`}><VolumeIcon size={20} /></button>
+        <Slider label="Volume" value={volume} max={1} className="hidden w-24 lg:block" onChange={setVolume} />
       </div>
     </footer>
+    </>
   );
 }

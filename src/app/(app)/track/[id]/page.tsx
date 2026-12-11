@@ -18,8 +18,8 @@ async function Content({ params }: { params: PageProps<"/track/[id]">["params"] 
   return (
     <>
       <ShareVisitBeacon type="track" id={track.id} />
-      <div className="flex items-end gap-6 p-6 pt-10">
-        <Cover src={track.cover} className="size-48 shrink-0 shadow-2xl shadow-black/50" />
+      <div className="flex flex-col items-start gap-4 p-4 pt-8 sm:flex-row sm:items-end sm:gap-6 md:p-6 md:pt-10">
+        <Cover src={track.cover} className="size-40 shrink-0 sm:size-48 shadow-2xl shadow-black/50" />
         <div className="min-w-0">
           <p className="text-sm font-bold">Song</p>
           <h1 className="line-clamp-2 text-[clamp(2rem,5vw,4.5rem)] leading-tight font-black">{track.title}</h1>

@@ -14,9 +14,9 @@ export default function CardRow({ title, items, wrap, action }: { title: string;
         <h2 className="text-2xl font-bold hover:underline">{title}</h2>
         {action}
       </div>
-      <div className={`grid grid-cols-[repeat(auto-fill,minmax(180px,1fr))] ${wrap ? "" : "auto-rows-[0] grid-rows-1 overflow-hidden"}`}>
+      <div className={wrap ? "grid grid-cols-[repeat(auto-fill,minmax(150px,1fr))] md:grid-cols-[repeat(auto-fill,minmax(180px,1fr))]" : "flex snap-x overflow-x-auto md:grid md:auto-rows-[0] md:grid-cols-[repeat(auto-fill,minmax(180px,1fr))] md:grid-rows-1 md:overflow-hidden"}>
         {items.map((c) => c.locked ? <LockedCard key={c.id} title={c.title} subtitle={c.subtitle} /> : (
-          <Link key={c.id} href={c.href} className="rounded-md p-3 hover:bg-elevated">
+          <Link key={c.id} href={c.href} className="w-40 shrink-0 snap-start rounded-md p-3 hover:bg-elevated md:w-auto md:shrink">
             <Cover src={c.image} round={c.round} person={c.round} className="w-full shadow-lg shadow-black/50" />
             <p className="mt-3 truncate font-bold">{c.title}</p>
             <p className="mt-1 line-clamp-2 text-sm text-muted">{c.subtitle}</p>

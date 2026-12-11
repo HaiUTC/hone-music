@@ -110,7 +110,7 @@ export default async function PremiumTab({ userId, searchParams }: { userId: str
     const blocked = !running ? undefined : ownView?.kind === "payment_failed" ? CHANGE_PLAN_MESSAGES.payment_failed : ownView?.kind === "cancels" ? CHANGE_PLAN_MESSAGES.cancelling : undefined;
     const current: CurrentPlan | undefined = running && own ? { plan: own.plan as Plan, interval: own.interval as Interval, blocked, familyMembers, renewsOn: own.currentPeriodEnd } : undefined;
     return (
-      <div className="px-6 pb-10">
+      <div className="px-4 pb-10 md:px-6">
         <BackLink userId={userId}>Back to Premium</BackLink>
         <h2 className="mb-6 text-3xl font-black">{current ? "Switch plan" : "Available subscriptions"}</h2>
         {banners}
@@ -127,7 +127,7 @@ export default async function PremiumTab({ userId, searchParams }: { userId: str
     }
     const invoices = customerId && stripeConfigured() ? await listInvoices(stripe(), customerId) : [];
     return (
-      <div className="max-w-3xl px-6 pb-10">
+      <div className="max-w-3xl px-4 pb-10 md:px-6">
         <BackLink userId={userId}>Back to Premium</BackLink>
         <h2 className="mb-6 text-3xl font-black">Payment history</h2>
         {invoices === null ? <p className="text-muted">Couldn&apos;t load your payment history right now. Please try again later.</p>
@@ -156,7 +156,7 @@ export default async function PremiumTab({ userId, searchParams }: { userId: str
   const ownerName = state.family?.role === "member" ? state.family.ownerName : null;
   const cancelling = ownView?.kind === "cancels";
   return (
-    <div className="max-w-3xl px-6 pb-10">
+    <div className="max-w-3xl px-4 pb-10 md:px-6">
       {banners}
       <Summary own={own} now={now} ownerName={ownerName} premium={state.premium} />
       <div className="space-y-6">

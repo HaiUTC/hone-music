@@ -9,7 +9,7 @@ function Wrap({ label = "Loading", className = "", children }: { label?: string;
 
 export function TrackRowsSkeleton({ rows = 8 }: { rows?: number }) {
   return (
-    <div className="px-6">
+    <div className="px-4 md:px-6">
       {Array.from({ length: rows }, (_, i) => (
         <div key={i} className="flex h-14 items-center gap-4">
           <Bar className="h-3 w-5" />
@@ -26,11 +26,11 @@ export function TrackRowsSkeleton({ rows = 8 }: { rows?: number }) {
 export function PageSkeleton({ round }: { round?: boolean }) {
   return (
     <Wrap>
-      <div className="flex items-end gap-6 bg-gradient-to-b from-[#4a4a4a]/60 to-transparent p-6 pt-16">
-        <div className={`${pulse} size-[232px] shrink-0 ${round ? "rounded-full" : "rounded"}`} />
+      <div className="flex flex-col items-start gap-4 bg-gradient-to-b from-[#4a4a4a]/60 to-transparent p-4 pt-12 sm:flex-row sm:items-end sm:gap-6 md:p-6 md:pt-16">
+        <div className={`${pulse} size-44 shrink-0 sm:size-[232px] ${round ? "rounded-full" : "rounded"}`} />
         <div className="min-w-0 flex-1 space-y-4"><Bar className="h-4 w-24" /><Bar className="h-16 w-2/3 max-w-xl" /><Bar className="h-4 w-48" /></div>
       </div>
-      <div className="px-6 py-4"><div className={`${pulse} size-14 rounded-full`} /></div>
+      <div className="px-4 py-4 md:px-6"><div className={`${pulse} size-14 rounded-full`} /></div>
       <TrackRowsSkeleton />
     </Wrap>
   );
@@ -40,9 +40,9 @@ export function CardRowSkeleton({ round, cards = 6 }: { round?: boolean; cards?:
   return (
     <section className="mt-8">
       <Bar className="mb-3 ml-2 h-7 w-56" />
-      <div className="grid grid-cols-[repeat(auto-fill,minmax(180px,1fr))] auto-rows-[0] grid-rows-1 overflow-hidden">
+      <div className="flex overflow-hidden md:grid md:grid-cols-[repeat(auto-fill,minmax(180px,1fr))] md:auto-rows-[0] md:grid-rows-1">
         {Array.from({ length: cards }, (_, i) => (
-          <div key={i} className="p-3">
+          <div key={i} className="w-40 shrink-0 p-3 md:w-auto md:shrink">
             <div className={`${pulse} aspect-square w-full ${round ? "rounded-full" : "rounded-md"}`} />
             <Bar className="mt-3 h-4 w-3/4" /><Bar className="mt-2 h-3 w-1/2" />
           </div>

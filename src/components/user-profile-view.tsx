@@ -47,8 +47,8 @@ function Tabs({ id, tab }: { id: string; tab: ProfileTab }) {
 export default function UserProfileView({ id, name, image, hone, isMe, viewerPremium, playlists, tracks, wrapped, tab = "profile", premium }: Props) {
   return (
     <>
-      <div className="flex items-end gap-6 bg-gradient-to-b from-[#4a4a4a] to-transparent p-6 pt-16">
-        {hone ? <LogoMark className="size-[232px] shrink-0 shadow-2xl shadow-black/50" /> : <Cover src={image} round person className="size-[232px] shrink-0 shadow-2xl shadow-black/50" />}
+      <div className="flex flex-col items-start gap-4 bg-gradient-to-b sm:flex-row sm:items-end sm:gap-6 from-[#4a4a4a] to-transparent p-4 pt-12 md:p-6 md:pt-16">
+        {hone ? <LogoMark className="size-44 sm:size-[232px] shrink-0 shadow-2xl shadow-black/50" /> : <Cover src={image} round person className="size-44 sm:size-[232px] shrink-0 shadow-2xl shadow-black/50" />}
         <div className="min-w-0">
           <p className="text-sm font-bold">Profile</p>
           <h1 className="my-2 line-clamp-2 text-[clamp(3rem,7vw,6rem)] leading-none font-black">{name}</h1>
@@ -56,14 +56,14 @@ export default function UserProfileView({ id, name, image, hone, isMe, viewerPre
         </div>
       </div>
       {isMe && (
-        <div className="flex items-center gap-4 px-6 py-4">
+        <div className="flex flex-wrap items-center gap-4 px-4 py-4 md:px-6">
           {!hone && tab === "profile" && <ProfileActions name={name} avatar={image} />}
           <Tabs id={id} tab={tab} />
         </div>
       )}
       {isMe && tab === "premium" ? premium : (
         <>
-      {!isMe && !hone && <div className="flex items-start px-6 py-4"><BlendButton targetId={id} name={name} premium={viewerPremium} /></div>}
+      {!isMe && !hone && <div className="flex items-start px-4 py-4 md:px-6"><BlendButton targetId={id} name={name} premium={viewerPremium} /></div>}
       {isMe && wrapped && <WrappedSection result={wrapped} basePath={`/user/${id}`} />}
       <div className="px-4">
         <ExpandableCardRow title="Public Playlists" items={playlists.map((p) => ({ id: p.id, title: p.name, subtitle: `By ${name}`, href: `/playlist/${p.id}`, image: p.image }))} />

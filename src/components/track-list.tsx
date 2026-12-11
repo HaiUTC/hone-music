@@ -18,7 +18,7 @@ const fmt = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).p
 const fmtDate = (iso: string) => new Date(iso).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
 /** Cột dùng chung cho tiêu đề + dòng bài: # · Title · (Date added) · tim · thời lượng · menu. */
 const cols = (dateAdded?: boolean) =>
-  `grid items-center gap-4 ${dateAdded ? "grid-cols-[2rem_minmax(0,1fr)_minmax(0,10rem)_1.5rem_3rem_1.75rem]" : "grid-cols-[2rem_minmax(0,1fr)_1.5rem_3rem_1.75rem]"}`;
+  `grid items-center gap-2 grid-cols-[minmax(0,1fr)_2rem_2rem] md:gap-4 ${dateAdded ? "md:grid-cols-[2rem_minmax(0,1fr)_minmax(0,10rem)_1.5rem_3rem_1.75rem]" : "md:grid-cols-[2rem_minmax(0,1fr)_1.5rem_3rem_1.75rem]"}`;
 const FIRST = 5;
 const MAX = 10;
 
@@ -34,7 +34,7 @@ export default function TrackList({ tracks, heading, max = MAX, all, actions, to
   const shown = all ? tracks : tracks.slice(0, expanded ? max : FIRST);
 
   return (
-    <div className="px-6 pb-2">
+    <div className="px-4 pb-2 md:px-6">
       <div className="my-4 flex items-center gap-6">
         <PlayButton tracks={tracks} source={source} />
         {actions}
@@ -44,7 +44,7 @@ export default function TrackList({ tracks, heading, max = MAX, all, actions, to
       {heading && <h2 className="mb-2 text-2xl font-bold">{heading}</h2>}
       {!tracks.length && !removeFrom && <p className="text-muted">{empty}</p>}
       {dateAdded && tracks.length > 0 && (
-        <div className={`${cols(dateAdded)} mb-2 h-9 border-b border-white/10 px-4 text-sm text-muted`}>
+        <div className={`${cols(dateAdded)} mb-2 hidden h-9 border-b border-white/10 px-4 text-sm text-muted md:grid`}>
           <span className="text-center">#</span>
           <span>Title</span>
           <span>Date added</span>
@@ -58,13 +58,13 @@ export default function TrackList({ tracks, heading, max = MAX, all, actions, to
           const current = t.id === currentId;
           const locked = isLocked(t, isPremium); // bài Premium + người Free: hiện khoá, bấm → dialog nâng cấp (không phát)
           return (
-            <li key={t.id} onContextMenu={(e) => openTrackMenuAt(e, t, removeFrom)} title={locked ? "Premium only" : undefined} className={`group/row ${cols(dateAdded)} h-14 rounded px-4 ${locked ? "opacity-45" : "hover:bg-white/10"}`}>
+            <li key={t.id} onContextMenu={(e) => openTrackMenuAt(e, t, removeFrom)} title={locked ? "Premium only" : undefined} className={`group/row ${cols(dateAdded)} h-14 rounded px-2 md:px-4 ${locked ? "opacity-45" : "hover:bg-white/10"}`}>
               <button
                 disabled={!t.src}
                 onClick={() => (locked ? showUpgrade(`“${t.title}” is for Premium members.`) : play(playable, playable.findIndex((x) => x.id === t.id), source))}
-                className={`group col-span-2 grid h-full grid-cols-subgrid items-center text-left disabled:opacity-40 ${locked ? "cursor-not-allowed" : ""}`}
+                className={`group grid h-full grid-cols-subgrid items-center text-left disabled:opacity-40 md:col-span-2 ${locked ? "cursor-not-allowed" : ""}`}
               >
-                <span className="text-center text-muted">
+                <span className="hidden text-center text-muted md:block">
                   <span className="group-hover:hidden">{locked ? <Lock weight="fill" size={14} className="mx-auto text-brand" aria-label="Premium" /> : current && playing ? <Play weight="fill" size={14} className="mx-auto text-brand" /> : i + 1}</span>
                   {locked ? <Lock weight="fill" size={14} className="mx-auto hidden text-white group-hover:block" /> : <Play weight="fill" size={14} className="mx-auto hidden text-white group-hover:block" />}
                 </span>
@@ -76,9 +76,9 @@ export default function TrackList({ tracks, heading, max = MAX, all, actions, to
                   </span>
                 </span>
               </button>
-              {dateAdded && <span suppressHydrationWarning className="truncate text-sm text-muted">{t.addedAt ? fmtDate(t.addedAt) : ""}</span>}
-              <LikeButton trackId={t.id} title={t.title} className={liked.has(t.id) ? "" : "opacity-0 focus-visible:opacity-100 group-hover/row:opacity-100"} />
-              <span className="text-right text-sm text-muted tabular-nums">{fmt(t.duration)}</span>
+              {dateAdded && <span suppressHydrationWarning className="hidden truncate text-sm text-muted md:block">{t.addedAt ? fmtDate(t.addedAt) : ""}</span>}
+              <LikeButton trackId={t.id} title={t.title} className={`tap ${liked.has(t.id) ? "" : "opacity-0 focus-visible:opacity-100 group-hover/row:opacity-100 pointer-coarse:opacity-100"}`} />
+              <span className="hidden text-right text-sm text-muted tabular-nums md:block">{fmt(t.duration)}</span>
               <TrackMenuButton track={t} playlistId={removeFrom} />
             </li>
           );

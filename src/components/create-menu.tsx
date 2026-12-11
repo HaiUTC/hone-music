@@ -39,11 +39,11 @@ export default function CreateMenu() {
   return (
     <div ref={box} className="relative">
       <button onClick={() => setOpenAt(open ? null : pathname)} aria-expanded={open}
-        className="flex items-center gap-2 rounded-full bg-elevated px-3 py-2 text-sm font-bold hover:bg-hover">
-        {open ? <X size={16} /> : <Plus size={16} />}Create
+        aria-label="Create" className="flex items-center gap-2 rounded-full bg-elevated px-3 py-2 text-sm font-bold hover:bg-hover max-lg:md:size-11 max-lg:md:justify-center max-lg:md:p-0">
+        {open ? <X size={16} /> : <Plus size={16} />}<span className="max-lg:md:hidden">Create</span>
       </button>
       {open && (
-        <div className="absolute top-full left-0 z-30 mt-2 w-80 rounded-lg bg-[#282828] p-2 shadow-2xl shadow-black/60">
+        <div className="absolute top-full right-0 z-30 mt-2 w-80 max-w-[calc(100vw-1rem)] rounded-lg md:right-auto md:left-0 bg-[#282828] p-2 shadow-2xl shadow-black/60">
           <form action={createPlaylist}><PlaylistItem /></form>
           <button type="button" title={isPremium === false ? "Premium only" : undefined} onClick={() => { setOpenAt(null); if (isPremium === false) showUpgrade("AI playlists are for Premium members."); else setAi(true); }}
             className={`flex w-full items-center gap-3 rounded-md p-2 text-left ${isPremium === false ? "cursor-not-allowed opacity-45" : "hover:bg-white/10"}`}>
