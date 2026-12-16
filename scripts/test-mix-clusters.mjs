@@ -12,7 +12,7 @@ check("không có bài → rỗng", clusterByMood([]).length === 0);
 check("mỗi mood có tên mix", MOOD_VOCAB.every((m) => MOOD_MIX_NAME[m]));
 check("cụm đủ 5 bài giữ nguyên, đặt tên theo mood", (() => { const c = clusterByMood(T(["chill"], 5)); return c.length === 1 && c[0].mood === "chill" && c[0].name === "Chill Mix" && c[0].ids.length === 5; })());
 check("cụm 4 bài + không đủ để gộp → bỏ (mix < 5 bài không hiện)", clusterByMood(T(["chill"], 4)).length === 0);
-check("cụm nhỏ + bài chưa có tag gộp thành 'Hone Mix' nếu đủ 5", (() => { const c = clusterByMood([...T(["chill"], 6), ...T(["romantic"], 2), ...T([], 3)]); return names(c) === `Chill Mix|${MIXED_NAME}` && c[1].ids.length === 5 && c[1].mood === null; })());
+check("cụm nhỏ + bài chưa có tag gộp thành 'Rhythm Mix' nếu đủ 5", (() => { const c = clusterByMood([...T(["chill"], 6), ...T(["romantic"], 2), ...T([], 3)]); return names(c) === `Chill Mix|${MIXED_NAME}` && c[1].ids.length === 5 && c[1].mood === null; })());
 check("gộp vẫn < 5 → không hiện cụm gộp", names(clusterByMood([...T(["chill"], 6), ...T(["sad"], 2), ...T([], 1)])) === "Chill Mix");
 check("mood ĐẦU TIÊN quyết định cụm", (() => { const c = clusterByMood(T(["sad", "chill"], 5)); return c.length === 1 && c[0].mood === "sad"; })());
 check("cụm lớn đứng trước", names(clusterByMood([...T(["sad"], 5), ...T(["chill"], 7)])) === "Chill Mix|Sad Mix");

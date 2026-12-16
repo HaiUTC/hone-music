@@ -23,7 +23,7 @@ for (const plan of Object.keys(PLAN_INFO)) {
   if (p) log(`ok      product ${PLAN_INFO[plan].name}: ${p.id} (đã có)`);
   else if (dry) log(`THIẾU   product ${PLAN_INFO[plan].name} (--dry: không tạo)`);
   else {
-    p = await stripe.products.create({ name: `Hone ${PLAN_INFO[plan].name}`, description: plan === "family" ? "Hone Premium for up to 4 people" : "Hone Premium for one person", metadata: { hone_plan: plan } });
+    p = await stripe.products.create({ name: `Rhythm ${PLAN_INFO[plan].name}`, description: plan === "family" ? "Rhythm Premium for up to 4 people" : "Rhythm Premium for one person", metadata: { hone_plan: plan } });
     log(`TẠO     product ${PLAN_INFO[plan].name}: ${p.id}`);
   }
   products[plan] = p;

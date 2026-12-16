@@ -1,4 +1,4 @@
-/** Biểu tượng Hone: vòng đen ngoài, nền trắng, nốt nhạc đôi đen. Kích thước đặt bằng className (vd. "size-8"); dùng làm avatar của admin. */
+/** Biểu tượng Rhythm: vòng đen ngoài, nền trắng, nốt nhạc đôi đen. Kích thước đặt bằng className (vd. "size-8"); dùng làm avatar của admin. */
 export default function LogoMark({ className = "size-8" }: { className?: string }) {
   return (
     <span className={`relative block shrink-0 rounded-full bg-black ${className}`}>

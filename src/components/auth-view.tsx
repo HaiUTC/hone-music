@@ -44,7 +44,7 @@ export default function AuthView({ initial = "login", next = "/", onClose }: { i
     <div className="flex h-full flex-col items-center overflow-y-auto px-6 pt-12 pb-10">
       <div className="w-full max-w-[22rem]">
         <div className="mb-8 flex justify-center">
-          {onClose ? <button onClick={onClose} aria-label="Back to Hone"><Mark /></button> : <Mark />}
+          {onClose ? <button onClick={onClose} aria-label="Back to Rhythm"><Mark /></button> : <Mark />}
         </div>
         {/* key = mode → đổi view thì form (và state lỗi/thông báo) được làm mới */}
         <Form key={mode} mode={mode} next={next} go={setMode} />

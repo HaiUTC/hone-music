@@ -11,7 +11,7 @@ async function radarMix(sb: Awaited<ReturnType<typeof supabaseServer>>, userId: 
   const r = await releaseRadarFor(sb, userId);
   return {
     kind: RADAR_KIND, title: "Release Radar", mood: null, tracks: r.tracks, artists: r.artists,
-    description: r.source === "followed" ? `New releases from ${describeArtists(r.artists)}.` : "The newest songs on Hone. Follow artists to see their new releases here.",
+    description: r.source === "followed" ? `New releases from ${describeArtists(r.artists)}.` : "The newest songs on Rhythm. Follow artists to see their new releases here.",
   };
 }
 

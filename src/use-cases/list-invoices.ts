@@ -16,7 +16,7 @@ export function invoiceRows(list: readonly InvoiceLike[]): InvoiceRow[] {
     .filter((i) => i.status && STATUS[i.status])
     .map((i) => ({
       id: i.id, date: new Date(i.created * 1000).toISOString(),
-      description: (i.lines?.data?.[0]?.description ?? "").replace(/\s+/g, " ").trim().slice(0, 80) || "Hone Premium",
+      description: (i.lines?.data?.[0]?.description ?? "").replace(/\s+/g, " ").trim().slice(0, 80) || "Rhythm Premium",
       amountCents: i.status === "paid" ? i.amount_paid : i.total, currency: (i.currency || "usd").toLowerCase(),
       status: STATUS[i.status as string], url: https(i.hosted_invoice_url), pdf: https(i.invoice_pdf),
     }))

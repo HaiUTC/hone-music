@@ -23,7 +23,7 @@ function world(over = {}) {
     track_embeddings: [...ids, "p1"].map((id, i) => ({ track_id: id, model: M, embedding: lit(V(0, i)) })),
     likes: [...["a1", "a2", "a3", "a4", "a5", "s1", "s2"].map((t) => like("A", t)), ...["b1", "b2", "b3", "b4", "b5", "s1", "s2"].map((t) => like("B", t))],
     play_events: [], artist_follows: [],
-    public_profiles: [{ id: "A", display_name: "An", is_hone: false }, { id: "B", display_name: "Bình", is_hone: false }, { id: "C", display_name: "Chi", is_hone: false }, { id: "H", display_name: "Hone", is_hone: true }],
+    public_profiles: [{ id: "A", display_name: "An", is_hone: false }, { id: "B", display_name: "Bình", is_hone: false }, { id: "C", display_name: "Chi", is_hone: false }, { id: "H", display_name: "Rhythm", is_hone: true }],
     blends: [], playlists: [], playlist_tracks: [], playlist_members: [],
     ...over,
   };
@@ -45,7 +45,7 @@ const accept = (db, code, userId = "B", opts = {}, now = NOW) => acceptBlend(mk(
 }
 check("tự mời chính mình → self, không tạo gì", await (async () => { const db = world(); const r = await invite(db, { targetId: "A" }); return r.code === "self" && db.blends.length === 0; })());
 check("người nhận không tồn tại → no_user", (await invite(world(), { targetId: "ghost" })).code === "no_user");
-check("tài khoản Hone (admin) → no_user", (await invite(world(), { targetId: "H" })).code === "no_user");
+check("tài khoản Rhythm (admin) → no_user", (await invite(world(), { targetId: "H" })).code === "no_user");
 {
   const db = world(); const r1 = await invite(db);
   const later = new Date(NOW.getTime() + 8 * 86_400_000);

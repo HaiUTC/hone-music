@@ -53,7 +53,7 @@ try {
   check("lưu playlist private của người khác → bị chặn", !!(await save(A, priv)).error);
   check("lưu playlist của chính mình → bị chặn", !!(await save(A, own)).error);
   check("lưu playlist không tồn tại → bị chặn", !!(await save(A, crypto.randomUUID())).error);
-  check("lưu playlist của admin (Hone) → được", !(await save(A, hone)).error);
+  check("lưu playlist của admin (Rhythm) → được", !(await save(A, hone)).error);
   check("không lưu thay người khác (user_id ≠ mình) → bị chặn", !!(await save(B, pub, A.id)).error);
   check("người khác không thấy các lượt lưu của mình", (await rows(B)).length === 0 && (await rows(A)).length === 2);
   await B.c.from("saved_playlists").delete().eq("user_id", A.id);
@@ -85,7 +85,7 @@ try {
 
   // ── private hoá → biến khỏi Library, mở public lại → hiện lại; xoá → cascade
   let lib = await page("/", A.cookie);
-  check("Library của A có playlist đã lưu (Pub + HoneList, Hone hiện tên \"Hone\")", lib.html.includes(`Pub ${tag}`) && lib.html.includes(`HoneList ${tag}`) && !lib.html.includes(`Priv ${tag}`) && lib.html.includes("Playlist • Hone"));
+  check("Library của A có playlist đã lưu (Pub + HoneList, Rhythm hiện tên \"Rhythm\")", lib.html.includes(`Pub ${tag}`) && lib.html.includes(`HoneList ${tag}`) && !lib.html.includes(`Priv ${tag}`) && lib.html.includes("Playlist • Rhythm"));
   await svc.from("playlists").update({ is_public: false }).eq("id", pub);
   lib = await page("/", A.cookie);
   check("chủ chuyển private → playlist biến khỏi Library của người đã lưu", !lib.html.includes(`Pub ${tag}`) && lib.html.includes(`HoneList ${tag}`));
@@ -105,7 +105,7 @@ try {
   pg = await page(`/playlist/${pub}`, B.cookie);
   check("thành viên không có nút Save", !pg.html.includes("Save to Your Library") && !pg.html.includes("Remove from Your Library"));
   pg = await page(`/playlist/${hone}`, C.cookie);
-  check("playlist của admin: có nút Save (chưa lưu), chủ hiện là Hone, A đã lưu → \"1 save\"", pg.html.includes('aria-label="Save to Your Library"') && pg.html.includes("Hone") && pg.html.includes("1 save"));
+  check("playlist của admin: có nút Save (chưa lưu), chủ hiện là Rhythm, A đã lưu → \"1 save\"", pg.html.includes('aria-label="Save to Your Library"') && pg.html.includes("Rhythm") && pg.html.includes("1 save"));
   const none = await mkList(H.id, "HoneNone", true);
   pg = await page(`/playlist/${none}`, C.cookie);
   check("chưa ai lưu → không hiện \"saves\" ở header", pg.html.includes("0 songs") && !/<!-- -->[\d,]+ saves?</.test(pg.html));

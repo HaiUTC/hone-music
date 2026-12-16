@@ -48,7 +48,7 @@ function BackLink({ userId, children }: { userId: string; children: React.ReactN
 /** Thẻ tóm tắt đầu tab: bạn đang ở gói nào và trạng thái (gia hạn / sẽ huỷ / thanh toán lỗi). */
 function Summary({ own, now, ownerName, premium }: { own: OwnSubscription | null; now: number; ownerName: string | null; premium: boolean }) {
   const view = own ? subscriptionView({ status: own.status, currentPeriodEnd: own.currentPeriodEnd, cancelAtPeriodEnd: own.cancelAtPeriodEnd }, now) : null;
-  let eyebrow = "Your plan", title = "Hone Free", sub = "Upgrade for licensed music, Autoplay, AI playlists, lyrics translation and the full Wrapped.", warn = false;
+  let eyebrow = "Your plan", title = "Rhythm Free", sub = "Upgrade for licensed music, Autoplay, AI playlists, lyrics translation and the full Wrapped.", warn = false;
   if (own && view && view.kind !== "ended") {
     const cents = priceCents(own.plan as Plan, own.interval as Interval);
     title = `Premium ${planName(own.plan)}`;

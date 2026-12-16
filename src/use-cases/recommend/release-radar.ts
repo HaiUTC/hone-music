@@ -1,4 +1,4 @@
-/** Release Radar: bài mới của nghệ sĩ đang follow (14 ngày); không có thì "New on Hone" (bài mới nhất toàn app). Thuần logic, không AI. */
+/** Release Radar: bài mới của nghệ sĩ đang follow (14 ngày); không có thì "New on Rhythm" (bài mới nhất toàn app). Thuần logic, không AI. */
 
 export const RADAR = { days: 14, limit: 30, /** số bài mới nhất đọc từ DB để chọn */ scan: 120 } as const;
 

@@ -120,11 +120,11 @@ try {
   pg = await page("/liked", B.cookie);
   check("menu header của user khác trỏ về profile của chính họ", pg.html.includes(`href="/user/${B.id}"`) && !pg.html.includes(`href="/user/${A.id}"`));
 
-  // ── admin hiện là Hone, không sửa được profile ở đây
+  // ── admin hiện là Rhythm, không sửa được profile ở đây
   pg = await page(`/user/${H.id}`, B.cookie);
-  check("profile của admin (người khác xem): hiện \"Hone\", tên thật không lộ", pg.html.includes("Hone") && !pg.html.includes(`prf-hone-${tag}`));
+  check("profile của admin (người khác xem): hiện \"Rhythm\", tên thật không lộ", pg.html.includes("Rhythm") && !pg.html.includes(`prf-hone-${tag}`));
   pg = await page(`/user/${H.id}`, H.cookie);
-  check("admin xem profile của mình: hiện \"Hone\", không có nút sửa", pg.html.includes("Hone") && !pg.html.includes('aria-label="More options"'));
+  check("admin xem profile của mình: hiện \"Rhythm\", không có nút sửa", pg.html.includes("Rhythm") && !pg.html.includes('aria-label="More options"'));
 } finally {
   for (const id of playlists) await svc.from("playlists").delete().eq("id", id);
   for (const Key of keys) await r2.send(new DeleteObjectCommand({ Bucket: R2_BUCKET, Key })).catch(() => {});

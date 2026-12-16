@@ -1,4 +1,4 @@
-# Hone — web stream nhạc kiểu Spotify
+# Rhythm — web stream nhạc kiểu Spotify
 
 Next.js 16 (App Router, Cache Components) + TypeScript + Tailwind 4 · Supabase (Auth / Postgres / RLS) · Cloudflare R2 (nhạc + ảnh) · Resend SMTP.
 

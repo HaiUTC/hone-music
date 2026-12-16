@@ -53,9 +53,9 @@ try {
   const notFound = (h) => /Couldn(&#x27;|')t find that page/.test(h) && h.includes("noindex");
   [s, h] = await page(`/nope-${tag}`, cookie); check("địa chỉ lạ → 404 thật + trang not-found của app", s === 404 && notFound(h), s);
   [s, h] = await page("/liked", cookie);
-  check("loading: /liked có skeleton trong khung tĩnh; tiêu đề tab 'Liked Songs • Hone'", h.includes("data-skeleton") && h.includes("<title>Liked Songs • Hone</title>"));
-  [s, h] = await page("/", cookie); check("loading: Home có skeleton trong khung tĩnh", h.includes("data-skeleton") && h.includes("<title>Hone — Music for everyone</title>"));
-  [s, h] = await page("/search", cookie); check("tiêu đề tab Search", h.includes("<title>Search • Hone</title>"));
+  check("loading: /liked có skeleton trong khung tĩnh; tiêu đề tab 'Liked Songs • Rhythm'", h.includes("data-skeleton") && h.includes("<title>Liked Songs • Rhythm</title>"));
+  [s, h] = await page("/", cookie); check("loading: Home có skeleton trong khung tĩnh", h.includes("data-skeleton") && h.includes("<title>Rhythm — Music for everyone</title>"));
+  [s, h] = await page("/search", cookie); check("tiêu đề tab Search", h.includes("<title>Search • Rhythm</title>"));
   [s, h] = await page("/recently-played", cookie); check("không còn trang /recently-played (đã chuyển thành tab trong Queue)", s === 404 || h.includes("noindex"), s);
   [s, h] = await page("/", cookie); check("sidebar không còn mục Recently played", !h.includes(">Recently played<"));
   [s, h] = await page("/artist/00000000-0000-0000-0000-00000000dead", cookie); check("artist không tồn tại → trang not-found", notFound(h));

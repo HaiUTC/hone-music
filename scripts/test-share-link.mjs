@@ -23,7 +23,7 @@ check("parseShareRef: null / undefined → null", parseShareRef(null) === null &
 check("parseShareRef: không nhận tham số tên khác (r=, REF=)", parseShareRef(`?r=${ME}`) === null && parseShareRef(`?REF=${ME}`) === null);
 check("vòng tròn: shareUrl → parseShareRef lấy lại đúng id", parseShareRef(new URL(shareUrl("track", ID, O, ME)).searchParams) === ME);
 
-check("shareText track / artist / playlist", shareText("track", " Hello ") === 'Listen to "Hello" on Hone' && shareText("artist", "Ann") === "Listen to Ann on Hone" && shareText("playlist", "Mix") === 'Check out the playlist "Mix" on Hone');
+check("shareText track / artist / playlist", shareText("track", " Hello ") === 'Listen to "Hello" on Rhythm' && shareText("artist", "Ann") === "Listen to Ann on Rhythm" && shareText("playlist", "Mix") === 'Check out the playlist "Mix" on Rhythm');
 check("native chỉ khi có navigator.share VÀ cảm ứng", shouldShareNatively({ canShare: true, coarsePointer: true }) === true);
 check("máy tính (có share nhưng chuột) → copy", shouldShareNatively({ canShare: true, coarsePointer: false }) === false);
 check("cảm ứng nhưng không có share → copy", shouldShareNatively({ canShare: false, coarsePointer: true }) === false);

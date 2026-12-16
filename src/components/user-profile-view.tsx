@@ -15,7 +15,7 @@ type Props = {
   id: string;
   name: string;
   image: string | null;
-  /** tài khoản admin: hiện logo Hone thay ảnh đại diện */
+  /** tài khoản admin: hiện logo Rhythm thay ảnh đại diện */
   hone?: boolean;
   /** đang xem hồ sơ của chính mình → có nút "…" sửa tên / avatar */
   isMe: boolean;

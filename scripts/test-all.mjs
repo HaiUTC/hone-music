@@ -1,4 +1,4 @@
-// Chạy toàn bộ test của Hone và in tóm tắt. Không cần cài thêm gì.
+// Chạy toàn bộ test của Rhythm và in tóm tắt. Không cần cài thêm gì.
 //   pnpm test            : unit + DB/R2 + test trên app (tự bật `next start` ở :3100 nếu chưa chạy; cần đã `pnpm build`)
 //   pnpm test:unit       : chỉ logic thuần (không cần mạng / .env.local)
 //   node --env-file=.env.local scripts/test-all.mjs --build      : build trước rồi chạy tất cả

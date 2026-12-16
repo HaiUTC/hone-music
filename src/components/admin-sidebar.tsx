@@ -22,7 +22,7 @@ export function AdminSidebar() {
   return (
     <aside aria-label="Admin" className="flex shrink-0 flex-col border-b border-white/10 bg-black md:w-60 md:border-r md:border-b-0">
       <div className="flex items-center gap-2 px-5 py-4 md:py-6">
-        <span className="text-xl font-extrabold tracking-tight">hone</span>
+        <span className="text-xl font-extrabold tracking-tight">Rhythm</span>
         <span className="rounded bg-brand px-1.5 py-0.5 text-[10px] font-extrabold tracking-wider text-black uppercase">Admin</span>
       </div>
       <nav className="flex gap-1 overflow-x-auto px-3 pb-3 md:flex-1 md:flex-col md:overflow-visible md:pb-0">
@@ -37,7 +37,7 @@ export function AdminSidebar() {
         })}
       </nav>
       <div className="hidden border-t border-white/10 p-3 md:block">
-        <Link href="/" className="flex items-center gap-3 rounded-md px-3 py-2.5 text-sm font-bold text-muted hover:bg-white/5 hover:text-white"><ArrowLeft size={20} />Back to hone</Link>
+        <Link href="/" className="flex items-center gap-3 rounded-md px-3 py-2.5 text-sm font-bold text-muted hover:bg-white/5 hover:text-white"><ArrowLeft size={20} />Back to Rhythm</Link>
       </div>
     </aside>
   );
@@ -50,7 +50,7 @@ export function AdminTitle() {
   return (
     <header className="flex items-center justify-between gap-4 border-b border-white/10 px-6 py-4 md:px-8">
       <h1 className="text-2xl font-bold">{item?.label ?? "Admin"}</h1>
-      <Link href="/" className="text-sm font-bold text-muted hover:text-white md:hidden">Back to hone</Link>
+      <Link href="/" className="text-sm font-bold text-muted hover:text-white md:hidden">Back to Rhythm</Link>
     </header>
   );
 }

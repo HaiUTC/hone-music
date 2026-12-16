@@ -28,9 +28,9 @@ export function parseShareRef(search: string | URLSearchParams | null | undefine
 /** Câu kèm link khi chia sẻ bằng hộp thoại của hệ điều hành. */
 export function shareText(type: ShareType, title: string) {
   const t = title.trim();
-  if (type === "track") return `Listen to "${t}" on Hone`;
-  if (type === "artist") return `Listen to ${t} on Hone`;
-  return `Check out the playlist "${t}" on Hone`;
+  if (type === "track") return `Listen to "${t}" on Rhythm`;
+  if (type === "artist") return `Listen to ${t} on Rhythm`;
+  return `Check out the playlist "${t}" on Rhythm`;
 }
 
 /** Dùng hộp thoại chia sẻ của hệ điều hành chỉ khi có `navigator.share` VÀ thiết bị cảm ứng (điện thoại / máy tính bảng); máy tính để bàn → copy link. */

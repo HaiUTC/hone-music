@@ -30,7 +30,7 @@ export async function createBlendInvite(sb: SupabaseClient, input: { inviterId: 
     if (input.inviterId === input.targetId) return fail("self");
     const target = await sb.from("public_profiles").select("id,is_hone").eq("id", input.targetId).maybeSingle();
     db("public_profiles", target);
-    if (!target.data || target.data.is_hone) return fail("no_user"); // tài khoản "Hone" (admin) không blend
+    if (!target.data || target.data.is_hone) return fail("no_user"); // tài khoản "Rhythm" (admin) không blend
     const done = await acceptedBetween(sb, input.inviterId, input.targetId);
     if (done) return fail("already", done.playlist_id);
 

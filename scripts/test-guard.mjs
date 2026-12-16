@@ -24,7 +24,7 @@ try {
   const cookie = Object.entries(jar).map(([k, v]) => `${k}=${v}`).join("; ");
 
   let r = await get("/"); let t = await r.text();
-  check("chưa đăng nhập: / hiện home của khách (không redirect)", r.status === 200 && t.includes("Preview of Hone"), r.status);
+  check("chưa đăng nhập: / hiện home của khách (không redirect)", r.status === 200 && t.includes("Preview of Rhythm"), r.status);
   r = await get("/welcome"); check("/welcome không vào trực tiếp được → /", r.status === 307 && loc(r) === "/");
   r = await get("/search"); check("chưa đăng nhập: /search → trang chủ + modal đăng nhập, nhớ trang đang vào", full(r) === "/?auth=login&next=%2Fsearch", full(r));
   r = await get("/admin"); check("chưa đăng nhập: /admin → trang chủ + modal đăng nhập", full(r) === "/?auth=login&next=%2Fadmin", full(r));
@@ -32,7 +32,7 @@ try {
   r = await get("/login?next=%2Finvite%2Fabc"); check("/login?next=… (link cũ) giữ next", full(r) === "/?auth=login&next=%2Finvite%2Fabc", full(r));
   r = await get("/signup?next=%2Finvite%2Fabc"); check("không còn trang /signup: link cũ → /?auth=signup, giữ next", r.status === 307 && full(r) === "/?auth=signup&next=%2Finvite%2Fabc", full(r));
   r = await get("/?auth=login&next=%2Finvite%2Fabc"); t = await r.text();
-  check("khách ở /?auth=login&next=… → home của khách + modal tự mở với next đó", r.status === 200 && t.includes("Preview of Hone") && prop(t, "mode", "login") && prop(t, "next", "/invite/abc"), r.status);
+  check("khách ở /?auth=login&next=… → home của khách + modal tự mở với next đó", r.status === 200 && t.includes("Preview of Rhythm") && prop(t, "mode", "login") && prop(t, "next", "/invite/abc"), r.status);
   r = await get("/?auth=signup"); t = await r.text();
   check("/?auth=signup → modal mở ở chế độ đăng ký, next về '/'", prop(t, "mode", "signup") && prop(t, "next", "/"));
   r = await get("/?auth=login&next=%2F%2Fevil.com"); t = await r.text();

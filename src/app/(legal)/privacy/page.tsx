@@ -1,6 +1,6 @@
 import LegalPage from "@/components/legal-page";
 
-export const metadata = { title: "Privacy Policy", description: "What Hone collects, why, and who it is shared with." };
+export const metadata = { title: "Privacy Policy", description: "What Rhythm collects, why, and who it is shared with." };
 
 export default function PrivacyPage() {
   return (
@@ -11,7 +11,7 @@ export default function PrivacyPage() {
           <li><b>Account:</b> your email, display name and profile photo, and your login credentials (handled by our authentication provider; we never see your password).</li>
           <li><b>Your library:</b> playlists, liked songs, followed artists, saved playlists and playlists you share with others.</li>
           <li><b>Listening activity:</b> which songs you play, for how long, whether you finished or skipped them, where you started them (playlist, search, queue…) and when. We also record when you open a shared link and who shared it.</li>
-          <li><b>Subscription:</b> your plan, billing period and status, and your Stripe customer ID. Card details are entered on Stripe and never reach Hone.</li>
+          <li><b>Subscription:</b> your plan, billing period and status, and your Stripe customer ID. Card details are entered on Stripe and never reach Rhythm.</li>
           <li><b>Preferences stored on your device:</b> things like your last position in a song, recent searches and your lyrics-translation language.</li>
         </ul>
       </section>
@@ -20,7 +20,7 @@ export default function PrivacyPage() {
         <ul>
           <li>To run the app: sign you in, play music, keep your library and your Premium access.</li>
           <li>To personalise: Autoplay, mood queues, Daily Mix, Discover, Release Radar, Blend and your own Wrapped summary are built from your likes and listening.</li>
-          <li>To understand how Hone is used: <b>Hone administrators can see aggregate listening statistics and, for support and safety reasons, an individual account&apos;s listening history.</b> Each time an administrator opens an individual&apos;s history it is written to an audit log.</li>
+          <li>To understand how Rhythm is used: <b>Rhythm administrators can see aggregate listening statistics and, for support and safety reasons, an individual account&apos;s listening history.</b> Each time an administrator opens an individual&apos;s history it is written to an audit log.</li>
           <li>To take payment and prevent fraud (via Stripe).</li>
         </ul>
       </section>

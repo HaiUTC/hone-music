@@ -9,12 +9,12 @@ export const MOOD_MIX_NAME: Record<Mood, string> = {
   focus: "Focus Mix", party: "Party Mix", nostalgic: "Nostalgia Mix", angry: "Intense Mix", dreamy: "Dreamy Mix",
 };
 /** Tên cụm gộp (các mood nhỏ + bài chưa có tag). */
-export const MIXED_NAME = "Hone Mix";
+export const MIXED_NAME = "Rhythm Mix";
 export const CLUSTER_DEFAULTS = { minSize: 5, maxClusters: 4 } as const;
 
 /**
  * Mỗi bài thuộc mood ĐẦU TIÊN trong tag (LLM liệt kê mood nổi bật nhất trước). Cụm có ít hơn `minSize` bài được gộp chung với bài chưa có tag
- * thành một cụm "Hone Mix" (chỉ giữ nếu đủ `minSize`). Trả tối đa `maxClusters` cụm: cụm lớn trước (hoà → theo thứ tự từ vựng mood), cụm gộp luôn cuối.
+ * thành một cụm "Rhythm Mix" (chỉ giữ nếu đủ `minSize`). Trả tối đa `maxClusters` cụm: cụm lớn trước (hoà → theo thứ tự từ vựng mood), cụm gộp luôn cuối.
  * Bài trùng id chỉ tính một lần. Mọi cụm trả về đều có ≥ `minSize` bài.
  */
 export function clusterByMood(items: ClusterItem[], opts: { minSize?: number; maxClusters?: number } = {}): MixCluster[] {

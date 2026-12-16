@@ -10,7 +10,7 @@ export const metadata: Metadata = {
   applicationName: SITE_NAME,
   title: { default: `${SITE_NAME} — ${SITE_TAGLINE}`, template: `%s • ${SITE_NAME}` },
   description: SITE_DESCRIPTION,
-  keywords: ["music", "streaming", "playlists", "artists", "songs", "Hone"],
+  keywords: ["music", "streaming", "playlists", "artists", "songs", "Rhythm"],
   authors: [{ name: SITE_NAME }],
   creator: SITE_NAME,
   openGraph: { type: "website", url: "/", siteName: SITE_NAME, locale: "en_US", title: `${SITE_NAME} — ${SITE_TAGLINE}`, description: SITE_DESCRIPTION },

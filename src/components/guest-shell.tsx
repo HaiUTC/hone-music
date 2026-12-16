@@ -60,7 +60,7 @@ export default function GuestShell({ children }: { children: React.ReactNode }) 
 
         <div className="mx-2 mt-2 mb-[max(0.5rem,env(safe-area-inset-bottom))] flex items-center justify-between gap-3 rounded-lg bg-gradient-to-r from-[#af2896] to-[#509bf5] px-4 py-3 max-sm:flex-col max-sm:items-stretch max-sm:text-center">
           <div>
-            <p className="text-sm font-bold">Preview of Hone</p>
+            <p className="text-sm font-bold">Preview of Rhythm</p>
             <p className="max-sm:text-sm">Sign up to get unlimited songs. No credit card needed.</p>
           </div>
           <button onClick={() => open("signup")} className={`${pill} shrink-0`}>Sign up for free</button>

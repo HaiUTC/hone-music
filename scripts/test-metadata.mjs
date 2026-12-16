@@ -19,10 +19,10 @@ const users = [], artists = [], playlists = [];
 try {
   // ── trang công khai
   const home = await get("/");
-  check("trang chủ (khách): title mặc định", title(home.html) === "Hone — Music for everyone", title(home.html));
+  check("trang chủ (khách): title mặc định", title(home.html) === "Rhythm — Music for everyone", title(home.html));
   check("description có", (meta(home.html, "description") ?? "").length > 50);
   check("viewport + theme-color", meta(home.html, "viewport")?.includes("width=device-width") && meta(home.html, "theme-color") === "#121212");
-  check("Open Graph: type / site_name / locale / title / description", meta(home.html, "og:type") === "website" && meta(home.html, "og:site_name") === "Hone" && meta(home.html, "og:locale") === "en_US" && meta(home.html, "og:title") === "Hone — Music for everyone" && !!meta(home.html, "og:description"));
+  check("Open Graph: type / site_name / locale / title / description", meta(home.html, "og:type") === "website" && meta(home.html, "og:site_name") === "Rhythm" && meta(home.html, "og:locale") === "en_US" && meta(home.html, "og:title") === "Rhythm — Music for everyone" && !!meta(home.html, "og:description"));
   check("Open Graph: ảnh 1200×630 URL tuyệt đối", /^https?:\/\//.test(meta(home.html, "og:image") ?? "") && meta(home.html, "og:image:width") === "1200" && meta(home.html, "og:image:height") === "630");
   check("Twitter: summary_large_image + ảnh", meta(home.html, "twitter:card") === "summary_large_image" && /^https?:\/\//.test(meta(home.html, "twitter:image") ?? ""));
   check("og:url + canonical trỏ về trang chủ (Messenger / Zalo cần og:url)", /^https?:\/\/[^/]+\/?$/.test(meta(home.html, "og:url") ?? "") && /<link rel="canonical" href="https?:\/\/[^/"]+\/?"/.test(home.html), meta(home.html, "og:url"));
@@ -39,7 +39,7 @@ try {
   const robots = (await get("/robots.txt")).html;
   check("robots.txt: chặn /admin /api /auth /invite, có Sitemap", ["/admin", "/api/", "/auth/", "/invite/"].every((p) => robots.includes(`Disallow: ${p}`)) && /Sitemap: https?:\/\/\S+\/sitemap\.xml/.test(robots));
   const man = JSON.parse((await get("/manifest.webmanifest")).html);
-  check("manifest: name / start_url / display / màu / icon", man.name === "Hone" && man.start_url === "/" && man.display === "standalone" && man.theme_color === "#121212" && man.icons.length >= 2);
+  check("manifest: name / start_url / display / màu / icon", man.name === "Rhythm" && man.start_url === "/" && man.display === "standalone" && man.theme_color === "#121212" && man.icons.length >= 2);
   check("sitemap có trang chủ", (await get("/sitemap.xml")).html.includes("<loc>http"));
 
   // ── noindex cho trang riêng tư (cần đăng nhập)
@@ -52,8 +52,8 @@ try {
   const cookie = Object.entries(jar).map(([k, v]) => `${k}=${v}`).join("; ");
 
   const s = await get("/search?q=a", cookie), l = await get("/liked", cookie);
-  check("/search: title \"Search • Hone\" + noindex", title(s.html) === "Search • Hone" && /noindex/.test(meta(s.html, "robots") ?? ""), title(s.html));
-  check("/liked: title \"Liked Songs • Hone\" + noindex", title(l.html) === "Liked Songs • Hone" && /noindex/.test(meta(l.html, "robots") ?? ""), title(l.html));
+  check("/search: title \"Search • Rhythm\" + noindex", title(s.html) === "Search • Rhythm" && /noindex/.test(meta(s.html, "robots") ?? ""), title(s.html));
+  check("/liked: title \"Liked Songs • Rhythm\" + noindex", title(l.html) === "Liked Songs • Rhythm" && /noindex/.test(meta(l.html, "robots") ?? ""), title(l.html));
 
   // ── title động
   const art = (await svc.from("artists").insert({ name: `Meta Artist ${tag}`, bio: `Bio   of\nmeta ${tag}`, image_key: "x/meta-avatar.webp" }).select("id").single()).data.id; artists.push(art);
@@ -62,17 +62,17 @@ try {
   const priv = (await svc.from("playlists").insert({ owner_id: u.id, name: `Meta Private ${tag}`, is_public: false }).select("id").single()).data.id; playlists.push(priv);
 
   let r = await get(`/artist/${art}`, cookie);
-  check("artist: title = tên nghệ sĩ", title(r.html) === `Meta Artist ${tag} • Hone`, title(r.html));
+  check("artist: title = tên nghệ sĩ", title(r.html) === `Meta Artist ${tag} • Rhythm`, title(r.html));
   check("artist: description = bio (gọn khoảng trắng)", meta(r.html, "description") === `Bio of meta ${tag}`, meta(r.html, "description"));
   check("artist: og:image / twitter:image = avatar", meta(r.html, "og:image") === `${R2_PUBLIC_URL}/x/meta-avatar.webp` && meta(r.html, "twitter:image") === `${R2_PUBLIC_URL}/x/meta-avatar.webp`);
   check("artist: og:title + canonical riêng", meta(r.html, "og:title") === `Meta Artist ${tag}` && /rel="canonical" href="[^"]*\/artist\//.test(r.html));
   r = await get(`/artist/${bare}`, cookie);
-  check("artist không bio: description mặc định theo tên", meta(r.html, "description") === `Listen to Meta Bare ${tag} on Hone.`, meta(r.html, "description"));
+  check("artist không bio: description mặc định theo tên", meta(r.html, "description") === `Listen to Meta Bare ${tag} on Rhythm.`, meta(r.html, "description"));
   r = await get(`/playlist/${pl}`, cookie);
-  check("playlist: title + description + ảnh bìa", title(r.html) === `Meta Playlist ${tag} • Hone` && meta(r.html, "description") === `About playlist ${tag}` && meta(r.html, "og:image") === `${R2_PUBLIC_URL}/x/meta-cover.webp`, title(r.html));
+  check("playlist: title + description + ảnh bìa", title(r.html) === `Meta Playlist ${tag} • Rhythm` && meta(r.html, "description") === `About playlist ${tag}` && meta(r.html, "og:image") === `${R2_PUBLIC_URL}/x/meta-cover.webp`, title(r.html));
   check("playlist: og:type music.playlist", meta(r.html, "og:type") === "music.playlist");
   r = await get(`/user/${u.id}`, cookie);
-  check("user: title = tên hiển thị, og:type profile", title(r.html) === `Meta User ${tag} • Hone` && meta(r.html, "og:type") === "profile", title(r.html));
+  check("user: title = tên hiển thị, og:type profile", title(r.html) === `Meta User ${tag} • Rhythm` && meta(r.html, "og:type") === "profile", title(r.html));
 
   // playlist riêng tư của người khác: không lộ tên
   const o = (await svc.auth.admin.createUser({ email: `meta-o-${tag}@example.com`, password: pw, email_confirm: true })).data.user; users.push(o.id);

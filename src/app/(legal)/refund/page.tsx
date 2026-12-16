@@ -1,6 +1,6 @@
 import LegalPage from "@/components/legal-page";
 
-export const metadata = { title: "Refund Policy", description: "How cancellations and refunds work for Hone Premium." };
+export const metadata = { title: "Refund Policy", description: "How cancellations and refunds work for Rhythm Premium." };
 
 export default function RefundPage() {
   return (

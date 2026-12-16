@@ -54,7 +54,7 @@ async function Content({ params, searchParams }: { params: PageProps<"/family/[c
   return (
     <Card>
       <p className="text-sm text-muted">{row.owner_name} invited you to their</p>
-      <h1 className="my-2 text-3xl font-black">Hone Family plan</h1>
+      <h1 className="my-2 text-3xl font-black">Rhythm Family plan</h1>
       <p className="text-sm text-muted">{row.seats_left} {row.seats_left === 1 ? "seat" : "seats"} left · Premium for everyone on the plan</p>
       {problem ? (
         <>

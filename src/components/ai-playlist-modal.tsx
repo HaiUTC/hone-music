@@ -37,7 +37,7 @@ export default function AiPlaylistModal({ onClose }: { onClose: () => void }) {
           <h2 className="flex items-center gap-2 text-2xl font-bold"><Sparkle size={24} weight="fill" className="text-brand" />AI playlist</h2>
           <button aria-label="Close" disabled={creating} onClick={onClose} className="text-muted hover:text-white disabled:opacity-50"><X size={24} /></button>
         </div>
-        <p className="mb-3 text-sm text-muted">Describe the mood, moment or story. We&apos;ll build a playlist from the songs on Hone.</p>
+        <p className="mb-3 text-sm text-muted">Describe the mood, moment or story. We&apos;ll build a playlist from the songs on Rhythm.</p>
         <textarea value={prompt} onChange={(e) => setPrompt(e.target.value)} maxLength={QUERY_MAX_CHARS} rows={3} disabled={creating} placeholder="e.g. Rainy night drive with the windows down"
           className="w-full resize-none rounded bg-white/10 px-3 py-3 text-sm outline-none placeholder:text-muted focus:ring-1 focus:ring-white/40" />
         <div className="mt-3 flex flex-wrap gap-2">

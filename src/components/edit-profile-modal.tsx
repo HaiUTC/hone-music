@@ -70,7 +70,7 @@ export default function EditProfileModal({ name, avatar, onClose }: { name: stri
           </label>
         </div>
         {error && <p className="mt-3 text-sm text-red-400">{error}</p>}
-        <p className="mt-4 text-xs text-muted">By proceeding, you agree to give Hone access to the image you choose to upload.</p>
+        <p className="mt-4 text-xs text-muted">By proceeding, you agree to give Rhythm access to the image you choose to upload.</p>
         <div className="mt-2 flex justify-end">
           <button onClick={save} disabled={busy !== ""} className="rounded-full bg-white px-8 py-3 font-bold text-black hover:scale-105 disabled:opacity-60">Save</button>
         </div>

@@ -1,6 +1,6 @@
 import { ImageResponse } from "next/og";
 
-/** Logo Hone (vòng đen ngoài, nền trắng, nốt nhạc đôi đen) — cùng hình với logo-mark.tsx / icon.svg. */
+/** Logo Rhythm (vòng đen ngoài, nền trắng, nốt nhạc đôi đen) — cùng hình với logo-mark.tsx / icon.svg. */
 const Logo = ({ size }: { size: number }) => (
   <div style={{ width: size, height: size, borderRadius: size, background: "#000", display: "flex", alignItems: "center", justifyContent: "center" }}>
     <div style={{ width: size * 0.88, height: size * 0.88, borderRadius: size, background: "#fff", display: "flex", alignItems: "center", justifyContent: "center" }}>
