@@ -11,14 +11,13 @@ import { listGuestHome } from "@/use-cases/list-guest-home";
 /** Home cho khách. Người dùng không vào đường dẫn này: proxy rewrite `/` → `/welcome` khi chưa đăng nhập (URL vẫn là `/`). */
 async function Sections() {
   await connection();
-  const { songs, artists, playlists, charts, radios } = await listGuestHome();
+  const { songs, artists, radios } = await listGuestHome();
   return (
     <>
       <GuestCardRow title="New songs" items={songs} />
       <GuestRadioRow radios={radios} />
       <GuestCardRow title="Popular artists" items={artists} round />
-      <GuestChartRow charts={charts} />
-      <GuestCardRow title="Featured playlists" items={playlists} />
+      <GuestChartRow />
     </>
   );
 }

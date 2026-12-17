@@ -63,8 +63,6 @@ try {
   // ── admin: tên thật ở trang quản trị, và playlist của chính mình
   h = await page("/admin/users", admin.cookie);
   check("/admin/users: admin vẫn thấy tên thật của mình", h.includes(REAL));
-  h = await page("/admin/playlists", admin.cookie);
-  check("/admin/playlists: cột Owner hiện tên thật (admin quản trị)", h.includes(REAL) && h.includes(USERNAME));
 } finally {
   for (const id of playlists) await svc.from("playlists").delete().eq("id", id);
   for (const id of users) await svc.auth.admin.deleteUser(id);

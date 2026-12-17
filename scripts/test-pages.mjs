@@ -27,11 +27,6 @@ try {
     { title: `First ${tag}`, artist_id: art.id, audio_key: mp3, duration: 125, source: "manual", is_public: true },
     { title: `Second ${tag}`, artist_id: art.id, audio_key: mp3, duration: 61, source: "manual", is_public: true },
   ]).select();
-  // playlist admin chia sẻ (featured) và playlist public thường, cùng chứa bài của nghệ sĩ
-  const { data: feat } = await svc.from("playlists").insert({ owner_id: B.id, name: `Featured ${tag}`, is_public: true, is_featured: true }).select().single();
-  const { data: plain } = await svc.from("playlists").insert({ owner_id: B.id, name: `Plain ${tag}`, is_public: true }).select().single();
-  await svc.from("playlist_tracks").insert([{ playlist_id: feat.id, track_id: t1.id }, { playlist_id: plain.id, track_id: t1.id }]);
-  await svc.from("playlists").insert({ owner_id: B.id, name: `NoArtist ${tag}`, is_public: true, is_featured: true });
   const { data: sunos } = await svc.from("tracks").insert([
     { title: `Pub ${tag}`, owner_id: B.id, audio_key: mp3, duration: 10, source: "suno", is_public: true },
     { title: `Priv ${tag}`, owner_id: B.id, audio_key: mp3, duration: 10, source: "suno", is_public: false },
@@ -42,7 +37,6 @@ try {
   check("artist: 200 + tên + 2 bài", s === 200 && h.includes(`Artist ${tag}`) && h.includes(`First ${tag}`) && h.includes(`Second ${tag}`), s);
   check("artist: định dạng thời lượng 2:05 / 1:01", h.includes("2:05") && h.includes("1:01"));
   check("artist: heading Popular, không 'See more' khi ≤5 bài", h.includes("Popular") && !h.includes("See more"));
-  check("artist: Discovered on chỉ có playlist featured chứa nghệ sĩ", h.includes("Discovered on") && h.includes(`Featured ${tag}`) && !h.includes(`Plain ${tag}`) && !h.includes(`NoArtist ${tag}`));
   check("artist: About có bio", h.includes("About") && h.includes(`Bio of ${tag}`));
   check("artist: Fans also like có nghệ sĩ khác, không có chính mình", h.includes("Fans also like") && h.includes(`Other ${tag}`) && (h.match(new RegExp(`Artist ${tag}`, "g")) ?? []).length >= 1 && !new RegExp(`href="/artist/${art.id}"`).test(h));
   check("artist: track mang artistHref → trang nghệ sĩ", h.includes(`artistHref\\":\\"/artist/${art.id}\\"`) || h.includes(`"artistHref":"/artist/${art.id}"`));
@@ -69,7 +63,6 @@ try {
   const top = (h) => h.match(/data-top="(\w+)"/)?.[1];
   [s, h] = await q(`Artist ${tag}`);
   check("search: nghệ sĩ khớp tên → top result là artist", s === 200 && top(h) === "artist" && h.includes(`Artist ${tag}`), top(h));
-  check("search: top artist có 'Featuring' + playlist featured chứa nghệ sĩ", h.includes(`Featuring Artist ${tag}`) && h.includes(`Featured ${tag}`) && !h.includes(`Plain ${tag}`));
   check("search: top artist → liệt kê luôn bài của nghệ sĩ (dù tên bài không khớp từ khoá)", h.includes(`First ${tag}`) && h.includes(`Second ${tag}`) && h.includes(">Song<"));
   [s, h] = await q(`First ${tag}`);
   check("search: bài khớp tên → top result là song, hiện tên nghệ sĩ", top(h) === "song" && h.includes(`First ${tag}`) && h.includes(`Artist ${tag}`), top(h));

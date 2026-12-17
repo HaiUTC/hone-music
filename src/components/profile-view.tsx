@@ -11,20 +11,18 @@ type Props = {
   tracks: ListTrack[];
   heading: string;
   bio?: string | null;
-  discovered?: CardItem[];
   others?: CardItem[];
   /** banner `cover` + nền About `about` (thiếu thì dùng avatar), nút Follow (`following` undefined = không hiện, vd. chưa đăng nhập) */
   artist: { id: string; cover: string | null; about: string | null; following?: boolean };
 };
 
-/** Trang nghệ sĩ: banner, Play + Follow, Popular, Discovered on, About, Fans also like (các khối phụ chỉ hiện khi có dữ liệu). */
-export default function ProfileView({ name, image, tracks, heading, bio, discovered, others, artist }: Props) {
+/** Trang nghệ sĩ: banner, Play + Follow, Popular, About, Fans also like (các khối phụ chỉ hiện khi có dữ liệu). */
+export default function ProfileView({ name, image, tracks, heading, bio, others, artist }: Props) {
   const songs = `${tracks.length} ${tracks.length === 1 ? "song" : "songs"}`;
   return (
     <>
       <ArtistHero name={name} songs={songs} cover={artist.cover} fallback={image} />
       <TrackList tracks={tracks} heading={heading} source={{ type: "artist", id: artist.id }} actions={<>{artist.following !== undefined && <FollowButton id={artist.id} name={name} following={artist.following} />}<ShareButton type="artist" id={artist.id} title={name} /></>} />
-      {discovered && <div className="px-4"><CardRow title="Discovered on" items={discovered} /></div>}
       {bio !== undefined && <ArtistAbout name={name} image={artist.about ?? image} bio={bio} />}
       {others && <div className="px-4 pb-6"><CardRow title="Fans also like" items={others} /></div>}
     </>

@@ -1,15 +1,12 @@
 import { supabaseServer } from "@/infra/supabase/server";
 import { findKind } from "@/use-cases/charts";
-import { listCharts } from "@/use-cases/list-charts";
 import { resolveTracks, TRACK_JOIN_COLUMNS, type TrackJoin } from "@/use-cases/to-list-track";
 
-/** Dữ liệu trang bảng xếp hạng (null nếu slug lạ hoặc admin chưa bật bảng này). Bài xếp theo lượt nghe, cao nhất trước. */
+/** Dữ liệu trang bảng xếp hạng (null nếu slug lạ). Bài xếp theo lượt nghe, cao nhất trước. */
 export async function getChartPage(slug: string) {
-  const kind = findKind(slug);
-  if (!kind) return null;
-  const sb = await supabaseServer();
-  const chart = (await listCharts(sb)).find((c) => c.period === kind.period && c.region === kind.region);
+  const chart = findKind(slug);
   if (!chart) return null;
+  const sb = await supabaseServer();
 
   const ranked = await sb.rpc("chart_tracks", { p_period: chart.period, p_region: chart.region });
   if (ranked.error) throw new Error(`chart_tracks: ${ranked.error.message}`);

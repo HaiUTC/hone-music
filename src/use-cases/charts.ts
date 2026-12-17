@@ -10,7 +10,7 @@ export const CHART_COLORS = {
 export type ChartColor = keyof typeof CHART_COLORS;
 export type Chart = { period: ChartPeriod; region: ChartRegion; color: ChartColor };
 
-/** Bốn bảng có thể bật, theo thứ tự hiện ở trang chủ; `color` = màu mặc định. */
+/** Bốn bảng luôn có sẵn (không cần admin bật), theo thứ tự hiện ở trang chủ. */
 export const CHART_KINDS: readonly Chart[] = [
   { period: "week", region: "global", color: "purple" },
   { period: "week", region: "vn", color: "blue" },
@@ -27,12 +27,3 @@ export const chartDescription = (c: Kind) =>
   `Your ${c.period === "week" ? "weekly" : "daily"} update of the most played tracks right now - ${regionName(c.region)}.`;
 
 export const findKind = (slug: string) => CHART_KINDS.find((k) => chartSlug(k) === slug) ?? null;
-export const isChartColor = (v: unknown): v is ChartColor => typeof v === "string" && Object.hasOwn(CHART_COLORS, v);
-
-/** Hàng DB → danh sách bảng đã bật, theo thứ tự của CHART_KINDS; màu lạ → màu mặc định. */
-export function orderCharts(rows: readonly { period: string; region: string; color: string }[]): Chart[] {
-  return CHART_KINDS.flatMap((k) => {
-    const row = rows.find((r) => r.period === k.period && r.region === k.region);
-    return row ? [{ period: k.period, region: k.region, color: isChartColor(row.color) ? row.color : k.color }] : [];
-  });
-}

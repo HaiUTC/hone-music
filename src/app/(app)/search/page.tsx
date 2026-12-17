@@ -19,7 +19,7 @@ async function Results({ searchParams }: { searchParams: PageProps<"/search">["s
   const type = TYPES.some(([t]) => t === one(sp.type)) ? one(sp.type) : "all";
   if (!q) return <p className="p-4 text-muted md:p-6">Search for songs, artists and playlists.</p>;
 
-  const { hits, top, topTracks, featuring, didYouMean } = await search(q);
+  const { hits, top, topTracks, didYouMean } = await search(q);
   const of = (kind: string) => hits.filter((h) => h.kind === kind);
   // top là nghệ sĩ → liệt kê luôn bài của họ ngay dưới, rồi tới các kết quả còn lại
   const artistSongs = top?.kind === "artist" ? topTracks.slice(0, 10).map(trackToHit) : [];
@@ -53,9 +53,6 @@ async function Results({ searchParams }: { searchParams: PageProps<"/search">["s
       ) : (
         <>
           <TopResult hit={top} tracks={topTracks} />
-          {top.kind === "artist" && (
-            <CardRow title={`Featuring ${top.title}`} items={featuring.map((p) => ({ id: p.id, title: p.name, subtitle: "Playlist", href: `/playlist/${p.id}` }))} />
-          )}
           <div className="mt-6"><ResultList hits={list} /></div>
         </>
       )}

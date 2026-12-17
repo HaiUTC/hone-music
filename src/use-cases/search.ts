@@ -2,7 +2,6 @@ import { supabaseServer } from "@/infra/supabase/server";
 import type { ListTrack } from "@/domain/types";
 import { DEFAULT_LIMITS, findRanked, type Limits } from "@/use-cases/catalog-hits";
 import { listArtistTracks } from "@/use-cases/list-artist-tracks";
-import { listFeaturingPlaylists } from "@/use-cases/list-featuring-playlists";
 import { semanticMerge } from "@/use-cases/semantic-search";
 import { wantsCorrection } from "@/use-cases/search-rank";
 
@@ -36,22 +35,21 @@ export const suggest = async (query: string) => (await findHits(query, { songs: 
 
 /**
  * Trang kết quả đầy đủ (chỉ gọi khi bấm Enter): tầng 1 + tầng 2 ngữ nghĩa (mọi user; AI chưa cấu hình / lỗi → chỉ tầng 1),
- * top result (+ bài / playlist "Featuring" nếu top là nghệ sĩ) và gợi ý "Did you mean".
+ * top result (+ bài để phát nếu top là nghệ sĩ) và gợi ý "Did you mean".
  */
 export async function search(query: string) {
   const sb = await supabaseServer();
   const ranked = await findRanked(query, DEFAULT_LIMITS, sb);
   const hits = ((await semanticMerge(query, ranked, sb)) ?? ranked).map((r) => r.hit);
 
-  // kết quả đầu: nếu là nghệ sĩ thì lấy thêm bài để phát + playlist "Featuring"
+  // kết quả đầu: nếu là nghệ sĩ thì lấy thêm bài để phát
   const top = hits[0];
-  const [topTracks, featuring, didYouMean] = await Promise.all([
+  const [topTracks, didYouMean] = await Promise.all([
     top?.kind === "artist" ? listArtistTracks(top.id, top.title) : Promise.resolve(top?.track ? [top.track] : []),
-    top?.kind === "artist" ? listFeaturingPlaylists(top.id) : Promise.resolve([]),
     wantsCorrection(ranked) ? suggestCorrection(sb, query) : Promise.resolve(null),
   ]);
 
-  return { hits, top, topTracks, featuring, didYouMean };
+  return { hits, top, topTracks, didYouMean };
 }
 
 /** Tên bài / nghệ sĩ gần nhất theo trigram cho "Did you mean"; lỗi (chưa chạy 0011) hoặc không có → null. */

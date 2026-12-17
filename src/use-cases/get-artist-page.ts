@@ -1,7 +1,6 @@
 import { mediaUrl } from "@/infra/media";
 import { supabaseServer } from "@/infra/supabase/server";
 import { listArtists } from "@/use-cases/list-artists";
-import { listFeaturingPlaylists } from "@/use-cases/list-featuring-playlists";
 import { TRACK_COLUMNS, toListTrack, type TrackRow } from "@/use-cases/to-list-track";
 
 export async function getArtistPage(id: string) {
@@ -10,9 +9,8 @@ export async function getArtistPage(id: string) {
   if (!artist) return null;
 
   const { data: { user } } = await sb.auth.getUser();
-  const [{ data: tracks }, discovered, others, { data: follow }] = await Promise.all([
+  const [{ data: tracks }, others, { data: follow }] = await Promise.all([
     sb.from("tracks").select(TRACK_COLUMNS).eq("artist_id", id).order("created_at", { ascending: false }),
-    listFeaturingPlaylists(id),
     listArtists(id),
     user ? sb.from("artist_follows").select("artist_id").eq("user_id", user.id).eq("artist_id", id).maybeSingle() : Promise.resolve({ data: null }),
   ]);
@@ -28,7 +26,6 @@ export async function getArtistPage(id: string) {
     following: !!follow,
     canFollow: !!user,
     tracks: ((tracks ?? []) as TrackRow[]).map((t) => toListTrack(t, artist.name, `/artist/${id}`)),
-    discovered,
     others,
   };
 }
