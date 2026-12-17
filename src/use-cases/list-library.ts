@@ -1,5 +1,6 @@
 import { mediaUrl } from "@/infra/media";
 import { supabaseServer } from "@/infra/supabase/server";
+import { playlistImages } from "@/use-cases/playlist-images";
 
 /** Một mục trong Your Library: playlist của mình, playlist đã lưu (chỉ nghe), nghệ sĩ đang theo dõi. */
 export type LibraryItem = { key: string; kind: "playlist" | "artist"; href: string; name: string; image: string | null; subtitle: string; round?: boolean; at: string };
@@ -32,8 +33,9 @@ export async function listLibrary(): Promise<{ me: string; items: LibraryItem[] 
   const { data: people } = await sb.from("public_profiles").select("id,display_name").in("id", ids);
   const name = new Map((people ?? []).map((p) => [p.id as string, p.display_name as string]));
 
+  const images = await playlistImages(sb, lists.map((x) => x.p));
   const items: LibraryItem[] = lists.map(({ p, at }) => ({
-    key: `playlist:${p.id}`, kind: "playlist", href: `/playlist/${p.id}`, name: p.name, image: mediaUrl(p.cover_key),
+    key: `playlist:${p.id}`, kind: "playlist", href: `/playlist/${p.id}`, name: p.name, image: images.get(p.id) ?? null,
     subtitle: `Playlist • ${name.get(p.owner_id) ?? ""}`, at,
   }));
   for (const f of follows ?? []) {

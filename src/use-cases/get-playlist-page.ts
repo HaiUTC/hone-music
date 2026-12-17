@@ -43,6 +43,8 @@ export async function getPlaylistPage(id: string) {
     description: p.description as string | null,
     isPublic: p.is_public as boolean,
     cover: mediaUrl(p.cover_key),
+    /** ảnh đầu trang: ảnh tự đặt, chưa có thì ảnh bài đầu tiên */
+    image: mediaUrl(p.cover_key) ?? tracks[0]?.cover ?? null,
     isMember,
     isOwner: !!user && user.id === p.owner_id,
     ownerId: p.owner_id as string,

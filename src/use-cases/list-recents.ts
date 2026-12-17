@@ -1,5 +1,6 @@
 import { mediaUrl } from "@/infra/media";
 import { supabaseServer } from "@/infra/supabase/server";
+import { playlistImages } from "@/use-cases/playlist-images";
 import { buildRecents, type RecentItem, type RecentsInput } from "@/use-cases/recents";
 
 const DAYS = 30;
@@ -10,7 +11,6 @@ type Playlist = { id: string; name: string; cover_key: string | null };
 type Artist = { id: string; name: string; image_key: string | null };
 type Play = { created_at: string; source_type: string | null; source_id: string | null; tracks: One<{ artists: One<Artist> }> };
 
-const playlistEntity = (p: Playlist) => ({ id: p.id, name: p.name, image: mediaUrl(p.cover_key) });
 const artistEntity = (a: Artist) => ({ id: a.id, name: a.name, image: mediaUrl(a.image_key) });
 
 /** Hoạt động 30 ngày qua của chính người đăng nhập (RLS). Nguồn nào lỗi thì coi như trống, trang chủ vẫn chạy. */
@@ -39,6 +39,10 @@ export async function listRecents(): Promise<RecentItem[]> {
   ]);
   const lists = new Map(((playedLists.data ?? []) as Playlist[]).map((p) => [p.id, p]));
   const artists = new Map(((playedArtists.data ?? []) as Artist[]).map((a) => [a.id, a]));
+
+  const savedLists = (saves.data ?? []).flatMap((r) => { const p = one(r.playlists as One<Playlist>); return p ? [p] : []; });
+  const images = await playlistImages(sb, [...mine.values(), ...lists.values(), ...savedLists]);
+  const playlistEntity = (p: Playlist) => ({ id: p.id, name: p.name, image: images.get(p.id) ?? null });
 
   // nghe từ playlist → thẻ playlist; còn lại (trang nghệ sĩ, tìm kiếm, hàng đợi…) → thẻ nghệ sĩ
   const played = history.flatMap((p): RecentsInput["played"] => {
