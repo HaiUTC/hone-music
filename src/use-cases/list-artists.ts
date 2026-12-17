@@ -8,3 +8,11 @@ export async function listArtists(exceptId?: string): Promise<Artist[]> {
   const { data } = await q;
   return data ?? [];
 }
+
+export type RegionArtist = { id: string; name: string; image_key: string | null; region: string };
+
+/** Mọi nghệ sĩ kèm quốc tịch, xếp theo tên (trang "Show all"). */
+export async function listAllArtists(): Promise<RegionArtist[]> {
+  const { data } = await (await supabaseServer()).from("artists").select("id,name,image_key,region").order("name").limit(1000);
+  return data ?? [];
+}

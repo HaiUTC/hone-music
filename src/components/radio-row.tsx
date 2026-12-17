@@ -1,16 +1,17 @@
 import Link from "next/link";
 import { RadioCover } from "@/components/radio-art";
+import RowHeader, { GRID, ONE_ROW } from "@/components/row-header";
 import { radioName, withLine, type RadioCard } from "@/use-cases/radios";
 
 const card = "w-40 shrink-0 snap-start rounded-md p-3 text-left hover:bg-elevated md:w-auto md:shrink";
 
-/** Hàng "Popular radio". `onOpen` (trang của khách): bấm → mở đăng nhập thay vì đi thẳng tới radio. */
-export default function RadioRow({ radios, onOpen }: { radios: RadioCard[]; onOpen?: (path: string) => void }) {
+/** Hàng "Popular radio" (một dòng; `all` = hiện hết). `onOpen` (trang của khách): bấm → mở đăng nhập thay vì đi thẳng tới radio. */
+export default function RadioRow({ radios, onOpen, all }: { radios: RadioCard[]; onOpen?: (path: string) => void; all?: boolean }) {
   if (!radios.length) return null;
   return (
     <section className="mt-8">
-      <h2 className="mb-1 px-2 text-2xl font-bold">Popular radio</h2>
-      <div className="flex snap-x overflow-x-auto md:grid md:grid-cols-[repeat(auto-fill,minmax(180px,1fr))]">
+      <RowHeader title="Popular radio" href={all || onOpen ? undefined : "/show/radios"} onShowAll={onOpen && (() => onOpen("/show/radios"))} />
+      <div className={all ? GRID : ONE_ROW}>
         {radios.map((r) => {
           const href = `/radio/${r.artistId}`;
           const body = (

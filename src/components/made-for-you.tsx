@@ -25,5 +25,5 @@ export async function madeForYouItems(): Promise<CardItem[]> {
 
 /** Hàng "Made for you" trên Home. */
 export default async function MadeForYou() {
-  return <CardRow title="Made for you" items={await madeForYouItems()} />;
+  return <CardRow title="Made for you" items={await madeForYouItems()} showAll="/show/made-for-you" />;
 }

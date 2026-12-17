@@ -14,9 +14,9 @@ async function Sections() {
   const { songs, artists, radios } = await listGuestHome();
   return (
     <>
-      <GuestCardRow title="New songs" items={songs} />
+      <GuestCardRow title="New songs" items={songs} showAll="/show/new-songs" />
       <GuestRadioRow radios={radios} />
-      <GuestCardRow title="Popular artists" items={artists} round />
+      <GuestCardRow title="Popular artists" items={artists} round showAll="/show/artists" />
       <GuestChartRow />
     </>
   );

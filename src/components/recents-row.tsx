@@ -1,9 +1,7 @@
-"use client";
-
 import Link from "next/link";
-import { useState } from "react";
 import { CheckCircle, Heart } from "@phosphor-icons/react/dist/ssr";
 import Cover from "@/components/cover";
+import RowHeader, { GRID, ONE_ROW } from "@/components/row-header";
 import { recentSubtitle, type RecentItem } from "@/use-cases/recents";
 
 const liked = <span className="flex size-full items-center justify-center rounded bg-gradient-to-br from-[#450af5] to-[#8e8ee5]"><Heart weight="fill" className="size-2/5" /></span>;
@@ -26,17 +24,13 @@ function Art({ item }: { item: RecentItem }) {
   );
 }
 
-/** Hàng "Recents": mặc định một hàng, "Show all" hiện hết. */
-export default function RecentsRow({ items }: { items: RecentItem[] }) {
-  const [all, setAll] = useState(false);
+/** Hàng "Recents": một dòng, "Show all" mở trang riêng (`all` = hiện hết). */
+export default function RecentsRow({ items, all }: { items: RecentItem[]; all?: boolean }) {
   if (!items.length) return null;
   return (
     <section className="mt-8">
-      <div className="mb-1 flex items-end justify-between px-2">
-        <h2 className="text-2xl font-bold">Recents</h2>
-        {items.length > 4 && <button onClick={() => setAll(!all)} className="px-2 text-sm font-bold text-muted hover:text-white hover:underline">{all ? "Show less" : "Show all"}</button>}
-      </div>
-      <div className={all ? "grid grid-cols-[repeat(auto-fill,minmax(150px,1fr))] md:grid-cols-[repeat(auto-fill,minmax(180px,1fr))]" : "flex snap-x overflow-x-auto md:grid md:auto-rows-[0] md:grid-cols-[repeat(auto-fill,minmax(180px,1fr))] md:grid-rows-1 md:overflow-hidden"}>
+      <RowHeader title="Recents" href={all ? undefined : "/show/recents"} />
+      <div className={all ? GRID : ONE_ROW}>
         {items.map((item) => (
           <Link key={item.key} href={item.href} className="w-40 shrink-0 snap-start rounded-md p-3 hover:bg-elevated md:w-auto md:shrink">
             <Art item={item} />

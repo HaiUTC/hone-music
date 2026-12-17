@@ -40,7 +40,7 @@ export default async function HomeSections() {
       <Suspense fallback={null}><MadeForYou /></Suspense>
       <RadioRow radios={radios} />
       <RecentsRow items={recents} />
-      <CardRow title="Artists" items={artists.map((a) => ({ id: a.id, title: a.name, subtitle: "Artist", href: `/artist/${a.id}`, image: mediaUrl(a.image_key), round: true }))} />
+      <CardRow title="Artists" showAll="/show/artists" items={artists.map((a) => ({ id: a.id, title: a.name, subtitle: "Artist", href: `/artist/${a.id}`, image: mediaUrl(a.image_key), round: true }))} />
       <ChartRow />
     </>
   );

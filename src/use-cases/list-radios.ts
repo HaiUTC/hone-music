@@ -57,9 +57,9 @@ async function buildRadio(sb: SupabaseClient, seed: Seed): Promise<Radio> {
 }
 
 /** Radio tự sinh cho các nghệ sĩ được nghe nhiều nhất. */
-export async function listRadios(sb: SupabaseClient): Promise<Radio[]> {
+export async function listRadios(sb: SupabaseClient, limit?: number): Promise<Radio[]> {
   const [artists, plays] = await Promise.all([seedArtists(sb), weeklyPlays(sb)]);
-  return Promise.all(pickSeeds(artists, plays).map((a) => buildRadio(sb, a)));
+  return Promise.all(pickSeeds(artists, plays, limit).map((a) => buildRadio(sb, a)));
 }
 
 /** Radio của đúng một nghệ sĩ (null nếu không có nghệ sĩ này hoặc họ chưa có bài). */
