@@ -16,7 +16,7 @@ async function UsersTable() {
   return (
     <>
       <p className="mb-3 text-sm text-muted">{users?.length ?? 0} users</p>
-      <table className="w-full max-w-4xl text-left text-sm">
+      <table className="w-full text-left text-sm">
         <thead className="border-b border-white/10 text-muted">
           <tr><th className="py-2 font-normal">Name</th><th className="font-normal">Email</th><th className="font-normal">Joined</th><th className="font-normal">Role</th><th className="font-normal">Premium</th><th /></tr>
         </thead>

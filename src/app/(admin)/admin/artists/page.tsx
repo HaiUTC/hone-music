@@ -12,11 +12,11 @@ async function ArtistsTable() {
   const { data } = await sb.from("artists").select("id, name, bio, region, image_key, cover_key, about_key, tracks(count)").order("name");
   return (
     <>
-      <div className="mb-3 flex max-w-4xl items-center justify-between">
+      <div className="mb-3 flex items-center justify-between">
         <p className="text-sm text-muted">{data?.length ?? 0} artists</p>
         <NewArtistButton />
       </div>
-      <table className="w-full max-w-4xl text-left text-sm">
+      <table className="w-full text-left text-sm">
         <thead className="border-b border-white/10 text-muted">
           <tr><th className="py-2 font-normal">Artist</th><th className="font-normal">Nationality</th><th className="font-normal">Songs</th><th className="font-normal">Bio</th><th /></tr>
         </thead>

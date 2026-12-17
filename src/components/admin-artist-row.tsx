@@ -28,7 +28,7 @@ export default function ArtistRow({ artist }: { artist: ArtistForm & { songs: nu
       </td>
       <td className="text-muted">{isArtistRegion(artist.region) ? ARTIST_REGIONS[artist.region] : "—"}</td>
       <td className="text-muted">{artist.songs}</td>
-      <td className="max-w-xs truncate text-muted">{artist.bio}</td>
+      <td className="w-2/5 max-w-0 truncate pr-6 text-muted">{artist.bio}</td>
       <td className="space-x-4 text-right">
         {sure ? (
           <>

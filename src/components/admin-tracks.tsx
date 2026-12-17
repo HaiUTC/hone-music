@@ -88,7 +88,7 @@ export default function AdminTracks({ tracks, artists }: { tracks: Row[]; artist
   });
   return (
     <>
-      <div className="mb-3 flex max-w-5xl items-center justify-between gap-4">
+      <div className="mb-3 flex items-center justify-between gap-4">
         <div className="flex flex-wrap items-center gap-3">
           <select aria-label="Filter by artist" value={artist} onChange={(e) => setArtist(e.target.value)} className="rounded bg-elevated px-2 py-1.5 text-sm">
             <option value="">All artists</option>
@@ -111,7 +111,7 @@ export default function AdminTracks({ tracks, artists }: { tracks: Row[]; artist
         </div>
         <button onClick={() => setAdding(true)} disabled={!artists.length} title={artists.length ? undefined : "Create an artist first"} className="rounded-full bg-white px-5 py-2 text-sm font-bold text-black hover:scale-105 disabled:opacity-50">New song</button>
       </div>
-      <table className="w-full max-w-5xl text-left text-sm">
+      <table className="w-full text-left text-sm">
         <thead className="border-b border-white/10 text-muted">
           <tr>
             <th className="w-8 py-2 font-normal"><input type="checkbox" aria-label="Select all" checked={allPicked} onChange={toggleAll} className="cursor-pointer" /></th>
