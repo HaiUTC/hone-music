@@ -49,5 +49,8 @@ export const copyObject = async (fromKey: string, toKey: string) => {
   await r2.send(new CopyObjectCommand({ Bucket: bucketFor(toKey), Key: toKey, CopySource: `${bucketFor(fromKey)}/${encodeURI(fromKey)}` }));
 };
 
+/** Link đọc tạm (1 giờ) của một file ở bucket public HOẶC premium — để nhà cung cấp nhạc AI tải bài nguồn khi cover. */
+export const presignSource = (key: string) => getSignedUrl(r2, new GetObjectCommand({ Bucket: bucketFor(key), Key: key }), { expiresIn: 3600 });
+
 export const presignRead = (key: string) =>
   getSignedUrl(r2, new GetObjectCommand({ Bucket, Key: key }), { expiresIn: 3600 });

@@ -13,7 +13,7 @@ const NOW = Date.parse("2026-12-11T10:00:00Z");
 const T = (id) => ({ id, audio_url: `https://cdn.example.com/${id}.mp3`, image_url: `https://cdn.example.com/${id}.jpeg`, title: `Song ${id}`, duration: 120.6 });
 const READY = { code: 200, data: { state: "success", response: { data: [T("a"), T("b")] } } };
 
-function mk({ jobs = [], claim = () => true, taskResult = READY, create, failDownload = () => false, failPut = () => false, failInsert = false, failures = {} } = {}) {
+function mk({ jobs = [], claim = () => true, taskResult = READY, create, failDownload = () => false, failPut = () => false, failInsert = false, failures = {}, source = { title: "Stay", lyrics: "la la", url: "https://r2.example/s.mp3", duration: 200 } } = {}) {
   let n = 0;
   const log = { created: [], put: [], removed: [], downloads: [], claims: 0 };
   const svc = fakeSb({ suno_jobs: jobs, tracks: [] }, { rpc: { claim_ai_job: () => { log.claims++; return claim(); } }, fail: failInsert ? { tracks: { insert: "db down" } } : failures, defaults: { suno_jobs: () => ({ params: {}, created_at: new Date(NOW).toISOString() }) } });
@@ -21,9 +21,10 @@ function mk({ jobs = [], claim = () => true, taskResult = READY, create, failDow
     svc,
     kie: {
       configured: () => true,
-      createTask: async (input, cb) => { log.created.push([input, cb]); return create ? create() : { ok: true, taskId: `task_${log.created.length}` }; },
+      createTask: async (input, cb, model) => { log.created.push([input, cb, model]); return create ? create() : { ok: true, taskId: `task_${log.created.length}` }; },
       getTask: async () => (typeof taskResult === "function" ? taskResult() : taskResult),
     },
+    coverSource: async () => source,
     store: { put: async (k, b, t) => { if (failPut(k)) throw new Error("r2 down"); log.put.push([k, b.length, t]); }, remove: async (k) => { log.removed.push(k); } },
     download: async (url, opts) => { log.downloads.push([url, opts]); if (failDownload(url)) throw new Error("download_http_500"); return { bytes: new Uint8Array(url.endsWith(".mp3") ? 1000 : 50), contentType: url.endsWith(".mp3") ? "audio/mpeg" : "image/jpeg" }; },
     newId: () => `id${++n}`,
@@ -160,6 +161,26 @@ for (const [code, expect] of [[401, "provider_unavailable"], [402, "provider_una
 {
   const { d } = mk({ jobs: [job({ id: "jobX", provider_task_id: "task_77" })] });
   check("callback: tìm job theo task id", (await findJobByTask(d, "task_77")) === "jobX" && (await findJobByTask(d, "other")) === null && (await findJobByTask(d, "")) === null);
+}
+
+// ── cover
+const SONG = "323e4567-e89b-42d3-a456-426614174000";
+{
+  const { d, svc, log } = mk();
+  const r = await startAiMusicJob(d, U, { mode: "cover", trackId: SONG, style: "acoustic", instrumental: false });
+  const [input, , model] = log.created[0] ?? [];
+  check("cover: gọi đúng model upload-and-cover, gửi link bài nguồn; nhãn theo tên bài", r.ok && model === "ai-music-api/upload-and-cover-audio" && input.upload_url === "https://r2.example/s.mp3" && svc.db.suno_jobs[0].prompt === "Stay (AI cover)", J({ r, input, model }));
+  check("cover: link tạm không được lưu vào job", !J(svc.db.suno_jobs[0]).includes("r2.example"));
+}
+for (const [name, source] of [["bài không tồn tại", null], ["bài dài quá 8 phút", { title: "Long", lyrics: "", url: "https://r2.example/l.mp3", duration: 481 }]]) {
+  const { d, svc, log } = mk({ source });
+  const r = await startAiMusicJob(d, U, { mode: "cover", trackId: SONG, style: "acoustic", instrumental: false });
+  check(`cover: ${name} → invalid, không tạo job, không gọi kie.ai`, !r.ok && r.code === "invalid" && svc.db.suno_jobs.length === 0 && log.created.length === 0, J(r));
+}
+{
+  const { d } = mk({ jobs: [job({ params: { input: { mode: "cover" }, attempts: 0 } })], taskResult: { code: 200, data: { state: "fail", failCode: "501", failMsg: "x" } } });
+  const v = await refreshAiMusicJob(d, "job1", U);
+  check("cover bị nhà cung cấp từ chối → báo rõ là thử bài khác", v.status === "failed" && /try another song/i.test(v.error), J(v));
 }
 
 console.error = quiet;

@@ -3,17 +3,19 @@
  * nên test bằng đồ giả. DB do service role ghi (user không tự chèn job / bài AI).
  */
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { buildKieInput, jobLabel, JOB_TIMEOUT_MS, MAX_IN_FLIGHT, parseGenerateInput, type GenerateInput } from "@/use-cases/ai-music/input";
+import { buildCoverInput, buildKieInput, COVER_MAX_SECONDS, jobLabel, type CoverSource, JOB_TIMEOUT_MS, MAX_IN_FLIGHT, parseGenerateInput, type GenerateInput } from "@/use-cases/ai-music/input";
 import { normalizeKieTask, type KieTask, type KieTrack } from "@/use-cases/ai-music/kie-task";
 
 export type AiMusicDeps = {
   svc: SupabaseClient;
   kie: {
     configured: () => boolean;
-    createTask: (input: Record<string, unknown>, callBackUrl: string) => Promise<{ ok: true; taskId: string } | { ok: false; code: number | "network"; msg: string }>;
+    createTask: (input: Record<string, unknown>, callBackUrl: string, model?: string) => Promise<{ ok: true; taskId: string } | { ok: false; code: number | "network"; msg: string }>;
     getTask: (taskId: string) => Promise<unknown>;
   };
   store: { put: (key: string, body: Uint8Array, contentType: string) => Promise<void>; remove: (key: string) => Promise<void> };
+  /** bài nhạc admin để cover (null = không có bài này) */
+  coverSource: (trackId: string) => Promise<CoverSource | null>;
   download: (url: string, opts: { maxBytes: number; typePrefixes: string[] }) => Promise<{ bytes: Uint8Array; contentType: string }>;
   newId: () => string;
   now: () => number;
@@ -38,7 +40,9 @@ export const FAILURE_MESSAGES: Record<string, string> = {
   save_failed: "Your song was made but couldn't be saved. Please try again.",
   no_audio: "The song came back empty. Please try again.",
 };
-const failureMessage = (reason: string) => FAILURE_MESSAGES[reason] ?? "Couldn't create this song. Please try again.";
+export const COVER_FAILED = "Couldn't cover this song. The music provider may have rejected it — try another song.";
+export const failureMessage = (reason: string, mode?: string) =>
+  FAILURE_MESSAGES[reason] ?? (mode === "cover" ? COVER_FAILED : "Couldn't create this song. Please try again.");
 
 const iso = (ms: number) => new Date(ms).toISOString();
 
@@ -51,12 +55,22 @@ export async function startAiMusicJob(d: AiMusicDeps, userId: string, raw: unkno
     if (running.error) throw new Error(`suno_jobs: ${running.error.message}`);
     if ((running.data ?? []).length >= MAX_IN_FLIGHT) return { ok: false, code: "busy", message: START_MESSAGES.busy };
 
-    const label = jobLabel(parsed.value);
+    const input = parsed.value;
+    let source: CoverSource | null = null;
+    if (input.mode === "cover") {
+      source = await d.coverSource(input.trackId);
+      if (!source) return { ok: false, code: "invalid", message: "That song isn't available." };
+      if (source.duration > COVER_MAX_SECONDS) return { ok: false, code: "invalid", message: "Songs longer than 8 minutes can't be covered." };
+    }
+
+    const label = jobLabel(input, source?.title);
     const ins = await d.svc.from("suno_jobs").insert({ user_id: userId, prompt: label, status: "pending", params: { input: parsed.value, attempts: 0 } }).select("id").single();
     if (ins.error || !ins.data) throw new Error(`suno_jobs insert: ${ins.error?.message}`);
     const jobId = ins.data.id as string;
 
-    const created = await d.kie.createTask(buildKieInput(parsed.value), d.callbackUrl);
+    const created = input.mode === "cover"
+      ? await d.kie.createTask(buildCoverInput(input, source!), d.callbackUrl, "ai-music-api/upload-and-cover-audio")
+      : await d.kie.createTask(buildKieInput(input), d.callbackUrl);
     if (!created.ok) {
       await failJob(d, jobId, `provider_${created.code}`);
       const code = created.code === 429 ? "provider_busy" : created.code === 401 || created.code === 402 ? "provider_unavailable" : "failed";
@@ -93,7 +107,7 @@ export async function refreshAiMusicJob(d: AiMusicDeps, jobId: string, userId?: 
   if (!job.provider_task_id) return { id: job.id, status: "pending", stage: "starting" }; // vừa tạo, chưa kịp ghi task id
 
   const task: KieTask = normalizeKieTask(await d.kie.getTask(job.provider_task_id));
-  if (task.state === "failed") { await failJob(d, job.id, task.reason); return { id: job.id, status: "failed", error: failureMessage(task.reason) }; }
+  if (task.state === "failed") { await failJob(d, job.id, task.reason); return { id: job.id, status: "failed", error: failureMessage(task.reason, job.params?.input?.mode) }; }
   if (task.state === "pending") {
     if (d.now() - Date.parse(job.created_at) > JOB_TIMEOUT_MS) { await failJob(d, job.id, "timeout"); return { id: job.id, status: "failed", error: failureMessage("timeout") }; }
     return { id: job.id, status: "pending", stage: task.stage };
@@ -151,9 +165,9 @@ async function trackIdsOf(d: AiMusicDeps, jobId: string): Promise<string[]> {
   return ((r.data ?? []) as { id: string }[]).map((x) => x.id);
 }
 async function errorOf(d: AiMusicDeps, jobId: string): Promise<string> {
-  const r = await d.svc.from("suno_jobs").select("error").eq("id", jobId).maybeSingle();
-  const code = (r.data as { error?: string } | null)?.error ?? "";
-  return failureMessage(code.replace(/^provider_.*/, "provider"));
+  const r = await d.svc.from("suno_jobs").select("error,params").eq("id", jobId).maybeSingle();
+  const row = r.data as { error?: string; params?: JobRow["params"] } | null;
+  return failureMessage((row?.error ?? "").replace(/^provider_.*/, "provider"), row?.params?.input?.mode);
 }
 
 /** Tìm job theo task id của kie.ai (callback). null = không phải job của mình. */
