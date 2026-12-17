@@ -1,6 +1,6 @@
 // Kiểm tra đầu vào tạo nhạc AI + dựng body kie.ai (thuần). Chạy: node scripts/test-ai-music-input.mjs (Node >= 22.18)
 import "./lib/ts-alias.mjs";
-const { parseGenerateInput, buildKieInput, buildCoverInput, coverTitle, jobLabel, TITLE_MAX, PROMPT_MAX, STYLE_MAX, LYRICS_MAX, MAX_IN_FLIGHT } = await import("../src/use-cases/ai-music/input.ts");
+const { parseGenerateInput, buildKieInput, jobLabel, TITLE_MAX, PROMPT_MAX, STYLE_MAX, LYRICS_MAX, MAX_IN_FLIGHT } = await import("../src/use-cases/ai-music/input.ts");
 let fails = 0;
 const check = (n, ok, x = "") => (ok || fails++, console.log(`${ok ? "PASS" : "FAIL"}  ${n}${ok ? "" : "  " + x}`));
 const J = (v) => JSON.stringify(v);
@@ -40,18 +40,6 @@ check("body instrumental truyền đúng", buildKieInput({ mode: "custom", title
 
 check("jobLabel gọn: gộp khoảng trắng, cắt 60 ký tự có …", jobLabel({ mode: "simple", prompt: "a  b\n c", instrumental: false }) === "a b c" && jobLabel({ mode: "simple", prompt: "x".repeat(100), instrumental: false }).length === 60);
 check("trần đồng thời là 2", MAX_IN_FLIGHT === 2);
-
-// cover
-const ID = "123e4567-e89b-42d3-a456-426614174000";
-r = parseGenerateInput({ mode: "cover", trackId: ID, style: " slow acoustic ", instrumental: false, vocalGender: "f" });
-check("cover hợp lệ: giữ bài, chỉ dẫn, giọng", r.ok && r.value.trackId === ID && r.value.style === "slow acoustic" && r.value.vocalGender === "f", J(r));
-check("cover: thiếu bài / id rác / thiếu chỉ dẫn / chỉ dẫn quá dài bị từ chối", !!bad({ mode: "cover", style: "pop" }) && !!bad({ mode: "cover", trackId: "../x", style: "pop" }) && !!bad({ mode: "cover", trackId: ID, style: " " }) && !!bad({ mode: "cover", trackId: ID, style: "s".repeat(STYLE_MAX + 1) }));
-const src = { title: "Stay", lyrics: "line one\nline two", url: "https://r2.example/x.mp3?sig=1", duration: 200 };
-check("body cover: đúng tên trường của docs, gửi lời + giọng", J(buildCoverInput(r.value, src)) === J({ upload_url: src.url, instrumental: false, model: "V6", title: "Stay (AI cover)", style: "slow acoustic", lyrics: src.lyrics, vocal_gender: "f" }), J(buildCoverInput(r.value, src)));
-const inst = buildCoverInput(parseGenerateInput({ mode: "cover", trackId: ID, style: "piano", instrumental: true, vocalGender: "m" }).value, src);
-check("body cover instrumental: KHÔNG gửi lời / giọng (docs cấm)", inst.instrumental === true && !("lyrics" in inst) && !("vocal_gender" in inst), J(inst));
-check("tên bản cover không vượt giới hạn tiêu đề", coverTitle("t".repeat(200)).length <= TITLE_MAX && coverTitle("t".repeat(200)).endsWith("(AI cover)"));
-check("jobLabel của cover dùng tên bài nguồn", jobLabel(r.value, "Stay") === "Stay (AI cover)");
 
 console.log(fails ? `\n${fails} FAIL` : "\nALL PASS");
 process.exit(fails ? 1 : 0);

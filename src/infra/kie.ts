@@ -20,9 +20,9 @@ async function request(path: string, init: RequestInit = {}): Promise<{ status: 
 }
 
 /** Tạo task nhạc. `callBackUrl` để kie.ai báo khi xong (đường dự phòng khi user đóng tab). */
-export async function kieCreateTask(input: Record<string, unknown>, callBackUrl: string, model = "ai-music-api/generate"): Promise<CreateResult> {
+export async function kieCreateTask(input: Record<string, unknown>, callBackUrl: string): Promise<CreateResult> {
   try {
-    const { status, json } = await request("/api/v1/jobs/createTask", { method: "POST", body: JSON.stringify({ model, callBackUrl, input: { model: AI_MUSIC_MODEL, ...input } }) });
+    const { status, json } = await request("/api/v1/jobs/createTask", { method: "POST", body: JSON.stringify({ model: "ai-music-api/generate", callBackUrl, input: { model: AI_MUSIC_MODEL, ...input } }) });
     const code = typeof json?.code === "number" ? json.code : status; // docs: lỗi có thể trả HTTP 200 kèm `code`
     const taskId = (json?.data as { taskId?: unknown } | undefined)?.taskId;
     if (code === 200 && typeof taskId === "string" && taskId) return { ok: true, taskId };
