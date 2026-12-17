@@ -1,5 +1,5 @@
 import { Suspense } from "react";
-import CreateMenuSlot from "@/components/create-menu-slot";
+import CreateMenu from "@/components/create-menu";
 import LibraryList from "@/components/library-list";
 import { LibrarySkeleton } from "@/components/skeleton";
 
@@ -11,7 +11,7 @@ export default function LibraryPage() {
     <div className="flex min-h-full flex-col">
       <div className="flex items-center justify-between px-4 pt-5 pb-3">
         <h1 className="text-2xl font-bold">Your Library</h1>
-        <Suspense fallback={<div className="h-9 w-24 rounded-full bg-elevated" />}><CreateMenuSlot /></Suspense>
+        <Suspense fallback={<div className="h-9 w-24 rounded-full bg-elevated" />}><CreateMenu /></Suspense>
       </div>
       <Suspense fallback={<LibrarySkeleton />}><LibraryList full /></Suspense>
     </div>

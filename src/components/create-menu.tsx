@@ -3,10 +3,9 @@
 import { usePathname, useRouter } from "next/navigation";
 import { useRef, useState } from "react";
 import { useFormStatus } from "react-dom";
-import { Broadcast, Lock, MusicNote, MusicNotesPlus, Plus, Sparkle, X } from "@phosphor-icons/react/dist/ssr";
+import { Lock, MusicNote, MusicNotesPlus, Plus, Sparkle, X } from "@phosphor-icons/react/dist/ssr";
 import { createPlaylist } from "@/app/(app)/playlist/actions";
 import AiPlaylistModal from "@/components/ai-playlist-modal";
-import RadioModal from "@/components/radio-modal";
 import { useDismiss } from "@/hooks/use-dismiss";
 import { useEntitlement } from "@/stores/entitlement-store";
 import { useUpgrade } from "@/stores/upgrade-store";
@@ -24,14 +23,13 @@ function PlaylistItem() {
   );
 }
 
-/** Nút "Create" ở sidebar → popover (Playlist, AI playlist, AI song; admin thêm Radio). Tự đóng khi chuyển trang. */
-export default function CreateMenu({ isAdmin = false }: { isAdmin?: boolean }) {
+/** Nút "Create" ở sidebar → popover (Playlist, AI playlist, AI song). Tự đóng khi chuyển trang. */
+export default function CreateMenu() {
   const pathname = usePathname();
   const router = useRouter();
   const [openAt, setOpenAt] = useState<string | null>(null);
   const open = openAt === pathname;
   const [ai, setAi] = useState(false);
-  const [radio, setRadio] = useState(false);
   const isPremium = useEntitlement((s) => s.isPremium);
   const showUpgrade = useUpgrade((s) => s.show);
   const box = useRef<HTMLDivElement>(null);
@@ -63,19 +61,9 @@ export default function CreateMenu({ isAdmin = false }: { isAdmin?: boolean }) {
               <p className="text-sm text-muted">Describe a song, get two versions</p>
             </span>
           </button>
-          {isAdmin && (
-            <button type="button" onClick={() => { setOpenAt(null); setRadio(true); }} className="flex w-full items-center gap-3 rounded-md p-2 text-left hover:bg-white/10">
-              <span className="flex size-12 shrink-0 items-center justify-center rounded-full bg-white/10"><Broadcast size={24} weight="bold" /></span>
-              <span>
-                <p className="font-bold">Radio</p>
-                <p className="text-sm text-muted">An artist mixed with similar songs</p>
-              </span>
-            </button>
-          )}
         </div>
       )}
       {ai && <AiPlaylistModal onClose={() => setAi(false)} />}
-      {radio && <RadioModal onClose={() => setRadio(false)} />}
     </div>
   );
 }
