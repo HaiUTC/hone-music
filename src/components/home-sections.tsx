@@ -38,10 +38,10 @@ export default async function HomeSections() {
       </div>
       <Suspense fallback={null}><BlendInvites /></Suspense>
       <Suspense fallback={null}><MadeForYou /></Suspense>
-      <ChartRow charts={charts} />
       <RadioRow radios={radios} />
-      <CardRow title="Featured playlists" items={featured.map((p) => ({ id: p.id, title: p.name, subtitle: "Playlist", href: `/playlist/${p.id}`, image: p.image }))} />
       <CardRow title="Artists" items={artists.map((a) => ({ id: a.id, title: a.name, subtitle: "Artist", href: `/artist/${a.id}`, image: mediaUrl(a.image_key), round: true }))} />
+      <ChartRow charts={charts} />
+      <CardRow title="Featured playlists" items={featured.map((p) => ({ id: p.id, title: p.name, subtitle: "Playlist", href: `/playlist/${p.id}`, image: p.image }))} />
     </>
   );
 }

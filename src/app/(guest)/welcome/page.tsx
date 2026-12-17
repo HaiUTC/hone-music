@@ -15,9 +15,9 @@ async function Sections() {
   return (
     <>
       <GuestCardRow title="New songs" items={songs} />
+      <GuestRadioRow radios={radios} />
       <GuestCardRow title="Popular artists" items={artists} round />
       <GuestChartRow charts={charts} />
-      <GuestRadioRow radios={radios} />
       <GuestCardRow title="Featured playlists" items={playlists} />
     </>
   );
