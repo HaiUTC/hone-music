@@ -1,9 +1,11 @@
 import { Suspense } from "react";
 import { TableSkeleton } from "@/components/skeleton";
 import { connection } from "next/server";
+import AdminCharts from "@/components/admin-charts";
 import AdminPlaylists from "@/components/admin-playlists";
 import { mediaUrl } from "@/infra/media";
 import { supabaseServer } from "@/infra/supabase/server";
+import { orderCharts } from "@/use-cases/charts";
 
 async function PlaylistsTable() {
   await connection();
@@ -22,7 +24,24 @@ async function PlaylistsTable() {
   );
 }
 
+async function ChartsPanel() {
+  await connection();
+  const sb = await supabaseServer();
+  const [charts, artists] = await Promise.all([
+    sb.from("charts").select("period,region,color"),
+    sb.from("artists").select("id,name,is_vietnamese").order("name"),
+  ]);
+  const error = charts.error ?? artists.error;
+  if (error) return <p className="mb-8 text-sm text-muted">Featured Charts need migration 0020_charts.sql ({error.message}).</p>;
+  return <AdminCharts charts={orderCharts(charts.data ?? [])} artists={(artists.data ?? []).map((a) => ({ id: a.id, name: a.name, vietnamese: a.is_vietnamese }))} />;
+}
+
 /** Suspense đặt ngay quanh phần đọc dữ liệu (Next yêu cầu khi điều hướng phía client). */
 export default function PlaylistsPage() {
-  return <Suspense fallback={<TableSkeleton />}><PlaylistsTable /></Suspense>;
+  return (
+    <>
+      <Suspense fallback={null}><ChartsPanel /></Suspense>
+      <Suspense fallback={<TableSkeleton />}><PlaylistsTable /></Suspense>
+    </>
+  );
 }

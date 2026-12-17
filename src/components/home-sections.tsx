@@ -4,10 +4,13 @@ import { Suspense } from "react";
 import { Heart } from "@phosphor-icons/react/dist/ssr";
 import BlendInvites from "@/components/blend-invites";
 import CardRow from "@/components/card-row";
+import ChartRow from "@/components/chart-row";
 import Cover from "@/components/cover";
 import MadeForYou from "@/components/made-for-you";
 import { mediaUrl } from "@/infra/media";
+import { supabaseServer } from "@/infra/supabase/server";
 import { listArtists } from "@/use-cases/list-artists";
+import { listCharts } from "@/use-cases/list-charts";
 import { listFeaturedPlaylists } from "@/use-cases/list-featured-playlists";
 import { listLibrary } from "@/use-cases/list-library";
 
@@ -15,7 +18,7 @@ const quick = "flex items-center gap-3 overflow-hidden rounded bg-white/10 pr-3 
 
 export default async function HomeSections() {
   await connection();
-  const [mine, featured, artists] = await Promise.all([listLibrary(), listFeaturedPlaylists(), listArtists()]);
+  const [mine, featured, artists, charts] = await Promise.all([listLibrary(), listFeaturedPlaylists(), listArtists(), supabaseServer().then(listCharts)]);
   return (
     <>
       <div className="grid grid-cols-2 gap-2 xl:grid-cols-4">
@@ -32,6 +35,7 @@ export default async function HomeSections() {
       </div>
       <Suspense fallback={null}><BlendInvites /></Suspense>
       <Suspense fallback={null}><MadeForYou /></Suspense>
+      <ChartRow charts={charts} />
       <CardRow title="Featured playlists" items={featured.map((p) => ({ id: p.id, title: p.name, subtitle: "Playlist", href: `/playlist/${p.id}`, image: p.image }))} />
       <CardRow title="Artists" items={artists.map((a) => ({ id: a.id, title: a.name, subtitle: "Artist", href: `/artist/${a.id}`, image: mediaUrl(a.image_key), round: true }))} />
     </>

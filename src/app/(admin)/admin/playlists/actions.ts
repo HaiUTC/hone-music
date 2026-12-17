@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { adminErrorMessage } from "@/use-cases/analytics/admin-tools";
+import { chartSlug, findKind, isChartColor, type ChartColor, type ChartPeriod, type ChartRegion } from "@/use-cases/charts";
 import { isInviteCode as isUuid } from "@/use-cases/get-invite";
 import { requireAdmin } from "@/use-cases/require-admin";
 
@@ -18,6 +19,38 @@ export async function setFeatured(id: string, featured: boolean): Promise<Result
   const { data, error } = await admin.sb.from("playlists").update({ is_featured: featured }).eq("id", id).select("id");
   if (error || !data?.length) return { error: "Couldn't update the playlist" };
   revalidatePath("/", "layout"); // Home + trang nghệ sĩ + sidebar
+  return {};
+}
+
+/** Bật một bảng xếp hạng (hoặc đổi màu bìa nếu đã bật). */
+export async function saveChart(period: ChartPeriod, region: ChartRegion, color: ChartColor): Promise<Result> {
+  const admin = await requireAdmin();
+  if (!admin) return { error: "Admins only" };
+  if (!findKind(chartSlug({ period, region })) || !isChartColor(color)) return { error: "Invalid request" };
+  const { error } = await admin.sb.from("charts").upsert({ period, region, color }, { onConflict: "period,region" });
+  if (error) return { error: "Couldn't save the chart" };
+  revalidatePath("/", "layout");
+  return {};
+}
+
+export async function removeChart(period: ChartPeriod, region: ChartRegion): Promise<Result> {
+  const admin = await requireAdmin();
+  if (!admin) return { error: "Admins only" };
+  if (!findKind(chartSlug({ period, region }))) return { error: "Invalid request" };
+  const { error } = await admin.sb.from("charts").delete().eq("period", period).eq("region", region);
+  if (error) return { error: "Couldn't remove the chart" };
+  revalidatePath("/", "layout");
+  return {};
+}
+
+/** Đánh dấu nghệ sĩ Việt: bài của họ vào bảng Vietnam. */
+export async function setVietnameseArtist(id: string, vietnamese: boolean): Promise<Result> {
+  const admin = await requireAdmin();
+  if (!admin) return { error: "Admins only" };
+  if (!isUuid(id) || typeof vietnamese !== "boolean") return { error: "Invalid request" };
+  const { data, error } = await admin.sb.from("artists").update({ is_vietnamese: vietnamese }).eq("id", id).select("id");
+  if (error || !data?.length) return { error: "Couldn't update the artist" };
+  revalidatePath("/", "layout");
   return {};
 }
 
