@@ -7,6 +7,7 @@ import ArtistModal, { type ArtistForm } from "@/components/admin-artist-modal";
 import DeleteArtistModal from "@/components/admin-delete-artist-modal";
 import Cover from "@/components/cover";
 import { toast } from "@/stores/toast-store";
+import { ARTIST_REGIONS, isArtistRegion } from "@/use-cases/artist-input";
 
 export default function ArtistRow({ artist }: { artist: ArtistForm & { songs: number } }) {
   const [editing, setEditing] = useState(false);
@@ -25,6 +26,7 @@ export default function ArtistRow({ artist }: { artist: ArtistForm & { songs: nu
           <Cover src={artist.image} round person className="size-10 shrink-0" />{artist.name}
         </Link>
       </td>
+      <td className="text-muted">{isArtistRegion(artist.region) ? ARTIST_REGIONS[artist.region] : "—"}</td>
       <td className="text-muted">{artist.songs}</td>
       <td className="max-w-xs truncate text-muted">{artist.bio}</td>
       <td className="space-x-4 text-right">

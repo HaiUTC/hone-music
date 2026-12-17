@@ -27,13 +27,9 @@ async function PlaylistsTable() {
 async function ChartsPanel() {
   await connection();
   const sb = await supabaseServer();
-  const [charts, artists] = await Promise.all([
-    sb.from("charts").select("period,region,color"),
-    sb.from("artists").select("id,name,is_vietnamese").order("name"),
-  ]);
-  const error = charts.error ?? artists.error;
+  const { data, error } = await sb.from("charts").select("period,region,color");
   if (error) return <p className="mb-8 text-sm text-muted">Featured Charts need migration 0020_charts.sql ({error.message}).</p>;
-  return <AdminCharts charts={orderCharts(charts.data ?? [])} artists={(artists.data ?? []).map((a) => ({ id: a.id, name: a.name, vietnamese: a.is_vietnamese }))} />;
+  return <AdminCharts charts={orderCharts(data ?? [])} />;
 }
 
 /** Suspense đặt ngay quanh phần đọc dữ liệu (Next yêu cầu khi điều hướng phía client). */

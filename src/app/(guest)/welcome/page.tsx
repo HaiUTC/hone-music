@@ -3,6 +3,7 @@ import { connection } from "next/server";
 import AutoOpenAuth from "@/components/auto-open-auth";
 import GuestCardRow from "@/components/guest-card-row";
 import GuestChartRow from "@/components/guest-chart-row";
+import GuestRadioRow from "@/components/guest-radio-row";
 import { GuestHomeSkeleton } from "@/components/skeleton";
 import { safeNext } from "@/use-cases/safe-next";
 import { listGuestHome } from "@/use-cases/list-guest-home";
@@ -10,12 +11,13 @@ import { listGuestHome } from "@/use-cases/list-guest-home";
 /** Home cho khách. Người dùng không vào đường dẫn này: proxy rewrite `/` → `/welcome` khi chưa đăng nhập (URL vẫn là `/`). */
 async function Sections() {
   await connection();
-  const { songs, artists, playlists, charts } = await listGuestHome();
+  const { songs, artists, playlists, charts, radios } = await listGuestHome();
   return (
     <>
       <GuestCardRow title="New songs" items={songs} />
       <GuestCardRow title="Popular artists" items={artists} round />
       <GuestChartRow charts={charts} />
+      <GuestRadioRow radios={radios} />
       <GuestCardRow title="Featured playlists" items={playlists} />
     </>
   );

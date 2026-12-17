@@ -2,20 +2,18 @@
 
 import Link from "next/link";
 import { useTransition } from "react";
-import { removeChart, saveChart, setVietnameseArtist } from "@/app/(admin)/admin/playlists/actions";
+import { removeChart, saveChart } from "@/app/(admin)/admin/playlists/actions";
 import ChartCover from "@/components/chart-cover";
 import { toast } from "@/stores/toast-store";
 import { CHART_COLORS, CHART_KINDS, chartName, chartSlug, type Chart, type ChartColor } from "@/use-cases/charts";
 
-type Artist = { id: string; name: string; vietnamese: boolean };
-
-export default function AdminCharts({ charts, artists }: { charts: Chart[]; artists: Artist[] }) {
+export default function AdminCharts({ charts }: { charts: Chart[] }) {
   const [pending, start] = useTransition();
   const run = (action: Promise<{ error?: string }>, done: string) => start(async () => { const r = await action; toast(r.error ?? done); });
   return (
     <section className={`mb-10 max-w-4xl ${pending ? "opacity-50" : ""}`}>
       <h2 className="text-lg font-bold">Featured Charts</h2>
-      <p className="mb-3 text-sm text-muted">Charts rank songs by plays automatically: Top Songs uses the last 7 days, Top 50 the last 24 hours.</p>
+      <p className="mb-3 text-sm text-muted">Charts rank songs by plays automatically: Top Songs uses the last 7 days, Top 50 the last 24 hours. Vietnam charts include artists whose nationality is Vietnam.</p>
       <ul className="grid grid-cols-2 gap-4 lg:grid-cols-4">
         {CHART_KINDS.map((kind) => {
           const on = charts.find((c) => chartSlug(c) === chartSlug(kind));
@@ -43,17 +41,6 @@ export default function AdminCharts({ charts, artists }: { charts: Chart[]; arti
         })}
       </ul>
 
-      <h3 className="mt-6 font-bold">Vietnamese artists</h3>
-      <p className="mb-2 text-sm text-muted">Their songs make up the Vietnam charts.</p>
-      {artists.length ? (
-        <div className="flex flex-wrap gap-2">
-          {artists.map((a) => (
-            <button key={a.id} aria-pressed={a.vietnamese} disabled={pending}
-              onClick={() => run(setVietnameseArtist(a.id, !a.vietnamese), a.vietnamese ? `Removed ${a.name} from Vietnam charts` : `Added ${a.name} to Vietnam charts`)}
-              className={`rounded-full px-3 py-1.5 text-sm ${a.vietnamese ? "bg-brand font-bold text-black" : "bg-white/10 hover:bg-white/20"}`}>{a.name}</button>
-          ))}
-        </div>
-      ) : <p className="text-sm text-muted">No artists yet.</p>}
     </section>
   );
 }

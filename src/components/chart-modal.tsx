@@ -56,7 +56,7 @@ export default function ChartModal({ onClose }: { onClose: () => void }) {
             );
           })}
         </div>
-        {kind.region === "vn" && <p className="mt-3 text-sm text-muted">Vietnam charts only include artists marked as Vietnamese in Admin → Playlists.</p>}
+        {kind.region === "vn" && <p className="mt-3 text-sm text-muted">Vietnam charts only include artists whose nationality is Vietnam (Admin → Artists).</p>}
         <div className="mt-5 flex items-center justify-between gap-4">
           <label className="flex items-center gap-2 text-sm text-muted">
             Color

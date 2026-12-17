@@ -4,12 +4,14 @@ import { hasDuplicateArtistImages, parseArtistImages, staleArtistImages } from "
 
 let fails = 0;
 const check = (n, ok, x = "") => (ok || fails++, console.log(`${ok ? "PASS" : "FAIL"}  ${n}${ok ? "" : "  " + x}`));
-const ok = (i) => parseArtistInput(i).value;
-check("cắt khoảng trắng tên + bio", JSON.stringify(ok({ name: "  Demo  ", bio: "  hi " })) === '{"name":"Demo","bio":"hi"}');
+const parse = (i) => parseArtistInput({ region: "vn", ...i });
+const ok = (i) => parse(i).value;
+check("thiếu / sai quốc tịch bị từ chối", ["", "VN", "us", "Vietnam", undefined].every((region) => "error" in parseArtistInput({ name: "A", bio: "", region })));
+check("cắt khoảng trắng tên + bio", JSON.stringify(ok({ name: "  Demo  ", bio: "  hi " })) === '{"name":"Demo","bio":"hi","region":"vn"}');
 check("bio rỗng / chỉ khoảng trắng → null", ok({ name: "A", bio: "   " }).bio === null);
-check("tên rỗng / chỉ khoảng trắng bị từ chối", ["", "   "].every((name) => "error" in parseArtistInput({ name, bio: "" })));
-check("tên 100 ký tự được, 101 bị từ chối", !("error" in parseArtistInput({ name: "a".repeat(100), bio: "" })) && "error" in parseArtistInput({ name: "a".repeat(101), bio: "" }));
-check("bio 1000 ký tự được, 1001 bị từ chối", !("error" in parseArtistInput({ name: "A", bio: "b".repeat(1000) })) && "error" in parseArtistInput({ name: "A", bio: "b".repeat(1001) }));
+check("tên rỗng / chỉ khoảng trắng bị từ chối", ["", "   "].every((name) => "error" in parse({ name, bio: "" })));
+check("tên 100 ký tự được, 101 bị từ chối", !("error" in parse({ name: "a".repeat(100), bio: "" })) && "error" in parse({ name: "a".repeat(101), bio: "" }));
+check("bio 1000 ký tự được, 1001 bị từ chối", !("error" in parse({ name: "A", bio: "b".repeat(1000) })) && "error" in parse({ name: "A", bio: "b".repeat(1001) }));
 
 // ── 3 ảnh: image (avatar) / cover / about
 const A = "11111111-1111-1111-1111-111111111111", B = "22222222-2222-2222-2222-222222222222";

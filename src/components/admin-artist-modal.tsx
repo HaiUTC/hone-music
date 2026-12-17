@@ -6,11 +6,12 @@ import { createArtist, updateArtist } from "@/app/(admin)/admin/artists/actions"
 import Cover from "@/components/cover";
 import { useDismiss } from "@/hooks/use-dismiss";
 import type { ImageShape } from "@/infra/image-to-webp";
+import { ARTIST_REGIONS } from "@/use-cases/artist-input";
 import { toast } from "@/stores/toast-store";
 import { uploadImage } from "@/infra/upload-image";
 
 /** `image` = avatar, `cover` = banner đầu trang, `about` = ảnh nền khối About. */
-export type ArtistForm = { id: string; name: string; bio: string | null; image: string | null; cover: string | null; about: string | null };
+export type ArtistForm = { id: string; name: string; bio: string | null; region: string | null; image: string | null; cover: string | null; about: string | null };
 
 type Slot = "image" | "cover" | "about";
 // key: undefined = giữ ảnh cũ, null = gỡ ảnh, chuỗi = ảnh mới đã upload (chỉ áp dụng khi bấm Save)
@@ -19,7 +20,7 @@ type Photo = { key?: string | null; preview: string | null };
 /** Modal tạo / sửa nghệ sĩ (có `artist` = sửa). Id của nghệ sĩ mới sinh sẵn ở client để ảnh upload vào đúng thư mục. */
 export default function ArtistModal({ artist, onClose }: { artist?: ArtistForm; onClose: () => void }) {
   const [id] = useState(() => artist?.id ?? crypto.randomUUID());
-  const [form, setForm] = useState({ name: artist?.name ?? "", bio: artist?.bio ?? "" });
+  const [form, setForm] = useState({ name: artist?.name ?? "", bio: artist?.bio ?? "", region: artist?.region ?? "" });
   const [photos, setPhotos] = useState<Record<Slot, Photo>>({ image: { preview: artist?.image ?? null }, cover: { preview: artist?.cover ?? null }, about: { preview: artist?.about ?? null } });
   const [error, setError] = useState("");
   const [busy, setBusy] = useState<"" | Slot | "save">("");
@@ -62,6 +63,10 @@ export default function ArtistModal({ artist, onClose }: { artist?: ArtistForm; 
           <AvatarSlot {...slot("image")} />
           <div className="flex flex-col gap-4">
             <input aria-label="Name" value={form.name} maxLength={100} autoFocus placeholder="Artist name" onChange={(e) => setForm({ ...form, name: e.target.value })} className={field} />
+            <select aria-label="Nationality" value={form.region} onChange={(e) => setForm({ ...form, region: e.target.value })} className={`${field} ${form.region ? "" : "text-muted"}`}>
+              <option value="" disabled className="bg-[#282828]">Nationality</option>
+              {Object.entries(ARTIST_REGIONS).map(([value, label]) => <option key={value} value={value} className="bg-[#282828] text-white">{label}</option>)}
+            </select>
             <textarea aria-label="Bio" value={form.bio} maxLength={1000} placeholder="Bio (optional)" onChange={(e) => setForm({ ...form, bio: e.target.value })} className={`${field} h-full min-h-28 resize-none`} />
           </div>
         </div>
