@@ -107,7 +107,7 @@ export async function refreshAiMusicJob(d: AiMusicDeps, jobId: string, userId?: 
   if (!job.provider_task_id) return { id: job.id, status: "pending", stage: "starting" }; // vừa tạo, chưa kịp ghi task id
 
   const task: KieTask = normalizeKieTask(await d.kie.getTask(job.provider_task_id));
-  if (task.state === "failed") { await failJob(d, job.id, task.reason); return { id: job.id, status: "failed", error: failureMessage(task.reason, job.params?.input?.mode) }; }
+  if (task.state === "failed") { console.error("[ai-music] task failed:", task.reason, task.message); await failJob(d, job.id, task.reason); return { id: job.id, status: "failed", error: failureMessage(task.reason, job.params?.input?.mode) }; }
   if (task.state === "pending") {
     if (d.now() - Date.parse(job.created_at) > JOB_TIMEOUT_MS) { await failJob(d, job.id, "timeout"); return { id: job.id, status: "failed", error: failureMessage("timeout") }; }
     return { id: job.id, status: "pending", stage: task.stage };

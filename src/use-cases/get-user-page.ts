@@ -19,8 +19,8 @@ export async function getUserPage(id: string) {
     image: mediaUrl(p.avatar_key),
     hone: !!p.is_hone,
     isMe: user?.id === id,
-    /** người XEM có Premium không (quyết định nút Blend mở hay khoá); chỉ tính khi xem hồ sơ người khác */
-    viewerPremium: user && user.id !== id ? await isPremium(sb) : false,
+    /** người XEM có Premium không: nút Blend (hồ sơ người khác) và Wrapped đầy đủ (hồ sơ của mình) */
+    viewerPremium: user ? await isPremium(sb) : false,
     playlists: (lists ?? []).map((l) => ({ id: l.id as string, name: l.name as string, image: mediaUrl(l.cover_key) })),
     tracks: ((data ?? []) as TrackRow[]).map((t) => toListTrack(t, p.display_name, `/user/${id}`)),
   };
