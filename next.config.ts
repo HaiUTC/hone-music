@@ -6,7 +6,8 @@ const uniq = (list: string[]) => [...new Set(list.filter(Boolean))];
 
 // Các nơi trình duyệt được phép nối tới (khớp những gì app thật sự dùng): Supabase (REST + realtime), R2 (upload ảnh bằng URL ký sẵn), CDN ảnh / nhạc, Worker phát nhạc Premium.
 const supabase = origin(process.env.NEXT_PUBLIC_SUPABASE_URL);
-const r2Api = process.env.R2_ACCOUNT_ID ? `https://${process.env.R2_ACCOUNT_ID}.r2.cloudflarestorage.com` : "";
+// SDK ký URL upload dạng `<bucket>.<account>.r2…` nên cần `*.` (bucket public lẫn premium).
+const r2Api = process.env.R2_ACCOUNT_ID ? `https://*.${process.env.R2_ACCOUNT_ID}.r2.cloudflarestorage.com` : "";
 const media = origin(process.env.R2_PUBLIC_URL);
 const stream = origin(process.env.STREAM_BASE_URL);
 
